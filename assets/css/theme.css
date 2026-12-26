@@ -390,16 +390,138 @@ input[type="email"] {
 .pill-brand { background: var(--brand-accent-soft); color: var(--text); border: 1px solid var(--outline-soft); }
 .pill-error { background: var(--error-bg); color: var(--error-fg); border: 1px solid var(--error-border); }
 
-/* Touch Signature Pad */
+/* Touch Signature Pad (Full-coverage responsive + Guideline + Fullscreen) */
+.sig-pad-wrap {
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sig-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .sig-canvas {
   width: 100%;
-  height: 150px;
+  height: 200px;
   border: 2px dashed var(--outline);
   border-radius: 12px;
   background: #FFFFFF;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   cursor: crosshair;
   display: block;
+}
+
+.sig-canvas-fullscreen {
+  height: min(60vh, 380px);
+  min-height: 240px;
+}
+
+.sig-guide-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 18px 24px;
+  transition: opacity 0.18s ease;
+}
+
+.sig-guide-hint {
+  text-align: center;
+  font-size: 0.76rem;
+  color: #7D8399;
+  margin-bottom: 10px;
+}
+
+.sig-guide-line {
+  width: 100%;
+  border-bottom: 1.5px dashed rgba(58, 54, 182, 0.28);
+}
+
+.sig-guide-overlay.sig-guide-has-ink .sig-guide-hint {
+  opacity: 0;
+}
+
+.sig-guide-overlay.sig-guide-has-ink .sig-guide-line {
+  opacity: 0.45;
+}
+
+.sig-tools-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.sig-mini-btn {
+  min-height: 36px !important;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--outline);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sig-mini-btn:hover:not(:disabled) {
+  background: var(--sidebar);
+}
+
+.sig-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sig-mini-expand {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.sig-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(16, 16, 24, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem;
+}
+
+.sig-fullscreen-card {
+  width: 100%;
+  max-width: 780px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--outline-soft);
+  border-radius: 18px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 640px) {
+  .sig-canvas {
+    height: 190px;
+  }
+  .sig-fullscreen-card {
+    padding: 0.85rem;
+  }
 }
 
 /* Calendar Grid */

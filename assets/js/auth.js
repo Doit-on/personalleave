@@ -243,22 +243,10 @@
         '<button type="button" id="clearProfileSigBtn" class="twp-btn-secondary">ล้างลายเซ็น</button>' +
         '<button type="button" id="saveProfileSigBtn" class="twp-btn-primary">บันทึกลายเซ็นประจำตัว</button>' +
       '</div>',
-      'max-w-md'
+      'max-w-lg'
     );
 
-    if (user && user.signature_url && TWP.FileViewer) {
-      var dataUrl = await TWP.FileViewer.resolveDataUrl(user.signature_url);
-      var imgEl = document.getElementById('savedProfileSigImg');
-      var stEl = document.getElementById('savedProfileSigStatus');
-      if (dataUrl && imgEl && stEl) {
-        imgEl.src = dataUrl;
-        imgEl.classList.remove('hidden');
-        stEl.classList.add('hidden');
-      } else if (stEl) {
-        stEl.textContent = 'ยังไม่มีรูปลายเซ็นที่แสดงได้ กรุณาเซ็นใหม่ด้านล่าง';
-      }
-    }
-
+    // Initialize Signature Pad immediately so user can sign without waiting for network preview
     var pad = TWP.Calc.createSignaturePad(document.getElementById('profileSigCanvas'));
     document.getElementById('clearProfileSigBtn').addEventListener('click', function () { pad.clear(); });
     document.getElementById('saveProfileSigBtn').addEventListener('click', function () {
@@ -278,6 +266,20 @@
         }
       });
     });
+
+    if (user && user.signature_url && TWP.FileViewer) {
+      var dataUrl = await TWP.FileViewer.resolveDataUrl(user.signature_url);
+      var imgEl = document.getElementById('savedProfileSigImg');
+      var stEl = document.getElementById('savedProfileSigStatus');
+      if (dataUrl && imgEl && stEl) {
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        stEl.classList.add('hidden');
+        if (pad && pad.resize) pad.resize();
+      } else if (stEl) {
+        stEl.textContent = 'ยังไม่มีรูปลายเซ็นที่แสดงได้ กรุณาเซ็นใหม่ด้านล่าง';
+      }
+    }
   }
 
   /**

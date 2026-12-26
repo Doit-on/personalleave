@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.2.0 (2026-12-26)`
+- **Current Version:** `v1.2.1 (2026-12-26)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -23,7 +23,7 @@
 
 ## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
 
-- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.2.0`)
+- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.2.1`)
 - **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
 - **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
 - **Stable Production GAS Deployment Version:** `Version 2 (v1.1.0 — 2026-12-26)` → อัปเดตเป็น `Version 3 (v1.2.0 — 2026-12-26)` หลังวางไฟล์ `gas/` ที่อัปเดต 4 ไฟล์และ Deploy New Version
@@ -35,6 +35,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.2.1 (2026-12-26)`**:
+  - อัปเกรดระบบเซ็นชื่อด้วยลายมือเป็นโมดูล `assets/js/signature-pad.js` (ตรงมาตรฐานเดียวกับ `Personal Check v1.4.1`): `ResizeObserver` + exact inner-box mapping ไม่เยื้อง 100%, Quadratic Bézier + velocity/pressure width, ป้องกันเลื่อนจอบน iOS/Android, เส้นประไกด์ไลน์, ปุ่ม **↩️ ย้อนกลับทีละเส้น**, ปุ่ม **⛶ ขยายเซ็นเต็มจอ**, และ Auto-Trim & Center PNG Export ≤ 50 KB
+  - ปรับ `assets/js/auth.js` ให้เปิดกรอบเซ็นลายเซ็นประจำตัวได้ทันทีไม่ต้องรอโหลดรูปลายเซ็นเก่า *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.2.0 (2026-12-26)`**:
   - เพิ่มระบบ **Force First-Login Password Change** บังคับทั้งฝั่ง GAS Server (`gas/AuthService.gs`, `gas/SecurityService.gs`, `gas/Code.gs`) และหน้าเว็บ (`assets/js/auth.js`, `assets/js/config.js`, `assets/js/app.js`, `assets/js/api.js`): หากพนักงานยังใช้รหัสพนักงานเป็นรหัสผ่านเริ่มต้น ระบบจะเปิดหน้าต่างบังคับตั้งรหัสผ่านส่วนตัวใหม่อย่างน้อย 6 ตัวอักษร (และห้ามซ้ำรหัสพนักงาน) พร้อมออก Token ใหม่และบล็อกทุก API อื่นจนกว่าจะเปลี่ยนรหัสเสร็จ
   - ยกระดับ **PDPA Public Repository Hardening**: ลบรายชื่อพนักงานจริง 31 คนออกจาก `gas/SeedService.gs` และลบชื่อจริง/รหัส Google Sheet-Drive ID ออกจากไฟล์เอกสารและโค้ดใน GitHub สาธารณะทั้งหมด พร้อมล้างประวัติ Commit เก่าให้สะอาด 100%

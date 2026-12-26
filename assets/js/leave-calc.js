@@ -210,75 +210,15 @@
   }
 
   /**
-   * Touch Signature Pad controller (transparent PNG <= 50 KB, touch-action: none).
+   * Touch Signature Pad controller — delegates to upgraded TWP.SignaturePad module
+   * (dynamic ResizeObserver, Bezier smoothing, Undo, Fullscreen Pad, Auto-Trim PNG).
    */
-  function createSignaturePad(canvasEl) {
+  function createSignaturePad(canvasEl, options) {
     if (!canvasEl) return null;
-    var ratio = Math.max(window.devicePixelRatio || 1, 1);
-    var rect = canvasEl.getBoundingClientRect();
-    var cssW = rect.width || 360;
-    var cssH = rect.height || 150;
-    canvasEl.width = Math.round(cssW * ratio);
-    canvasEl.height = Math.round(cssH * ratio);
-
-    var ctx = canvasEl.getContext('2d');
-    ctx.scale(ratio, ratio);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1B1D3B';
-    ctx.lineWidth = 2.4;
-
-    var drawing = false;
-    var hasStroke = false;
-
-    function getPos(ev) {
-      var r = canvasEl.getBoundingClientRect();
-      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    if (TWP.SignaturePad && typeof TWP.SignaturePad.create === 'function') {
+      return TWP.SignaturePad.create(canvasEl, options);
     }
-
-    function onDown(ev) {
-      ev.preventDefault();
-      drawing = true;
-      var p = getPos(ev);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      if (canvasEl.setPointerCapture) {
-        try { canvasEl.setPointerCapture(ev.pointerId); } catch (e) { /* pointer capture optional */ }
-      }
-    }
-
-    function onMove(ev) {
-      if (!drawing) return;
-      ev.preventDefault();
-      var p = getPos(ev);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      hasStroke = true;
-    }
-
-    function onUp() { drawing = false; }
-
-    canvasEl.addEventListener('pointerdown', onDown);
-    canvasEl.addEventListener('pointermove', onMove);
-    canvasEl.addEventListener('pointerup', onUp);
-    canvasEl.addEventListener('pointercancel', onUp);
-
-    return {
-      isEmpty: function () { return !hasStroke; },
-      clear: function () {
-        ctx.clearRect(0, 0, cssW, cssH);
-        hasStroke = false;
-      },
-      toPngDataUrl: function () {
-        if (!hasStroke) return '';
-        var exportCanvas = document.createElement('canvas');
-        exportCanvas.width = 360;
-        exportCanvas.height = 140;
-        var ectx = exportCanvas.getContext('2d');
-        ectx.drawImage(canvasEl, 0, 0, 360, 140);
-        return exportCanvas.toDataURL('image/png');
-      }
-    };
+    return null;
   }
 
   TWP.Calc = {
