@@ -10,6 +10,7 @@
   var TWP = global.TWP || {};
   var activeSubTab = 'SETTINGS'; // SETTINGS | EMPLOYEES | HOLIDAYS | TYPES | OVERRIDES
   var empCompanyTab = 'ALL'; // ALL | TWP | PEEDOO
+  var holYearFilter = String(new Date().getFullYear()); // auto-defaults to current year (e.g. 2026 -> 2569)
 
   function renderAdminView(container) {
     var st = TWP.App.state;
@@ -57,9 +58,37 @@
   }
 
   function renderHolidaysTab(holidays) {
-    var rows = holidays.slice().sort(function (a, b) {
+    var getHolYear = function (h) {
+      return String(h.holiday_date || '').replace(/^'/, '').slice(0, 4) || String(h.holiday_year || '');
+    };
+    var curYear = new Date().getFullYear();
+    var yearCounts = {};
+    var yearSet = {};
+    yearSet[String(curYear)] = true;
+    yearSet[String(curYear + 1)] = true;
+    holidays.forEach(function (h) {
+      var y = getHolYear(h);
+      if (/^\d{4}$/.test(y)) {
+        yearSet[y] = true;
+        yearCounts[y] = (yearCounts[y] || 0) + 1;
+      }
+    });
+    var years = Object.keys(yearSet).sort();
+    var scoped = holidays.filter(function (h) {
+      return holYearFilter === 'ALL' || getHolYear(h) === holYearFilter;
+    }).sort(function (a, b) {
       return String(a.holiday_date).localeCompare(String(b.holiday_date));
-    }).map(function (h) {
+    });
+
+    var yearPill = function (val, label) {
+      return '<button type="button" data-hol-year-filter="' + val + '" class="px-3 py-1.5 rounded-full text-xs font-bold ' +
+        (holYearFilter === val ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'twp-btn-secondary') + '">' + label + '</button>';
+    };
+    var yearPillsHtml = years.map(function (y) {
+      return yearPill(y, 'พ.ศ. ' + (Number(y) + 543) + ' (' + (yearCounts[y] || 0) + ')');
+    }).join('') + yearPill('ALL', 'ทั้งหมด (' + holidays.length + ')');
+
+    var rows = scoped.map(function (h) {
       return (
         '<tr class="border-b border-[var(--outline-soft)] text-sm">' +
           '<td class="py-2.5 pr-2 font-mono-num">' + TWP.escHtml(h.holiday_date) + ' (' + TWP.fmtThaiDate(h.holiday_date) + ')</td>' +
@@ -71,11 +100,16 @@
       );
     }).join('');
 
+    var scopeTitle = holYearFilter === 'ALL' ? 'ทุกปี' : ('ปี พ.ศ. ' + (Number(holYearFilter) + 543));
+    var emptyText = holYearFilter === 'ALL'
+      ? 'ยังไม่มีวันหยุด'
+      : ('ยังไม่มีวันหยุดในปี พ.ศ. ' + (Number(holYearFilter) + 543) + ' — กดปุ่ม "โหลดวันหยุดราชการประจำปี" ด้านบนเพื่อดึงข้อมูลปีนี้ได้ทันที');
+
     return (
       '<div class="space-y-4">' +
         '<div class="twp-card p-4 flex flex-wrap items-center justify-between gap-2 bg-[var(--sidebar)]">' +
           '<div><div class="font-bold text-sm">เครื่องมือนำเข้าวันหยุดประจำปีแบบครั้งเดียว</div>' +
-          '<div class="text-xs text-[var(--muted)]">ดึงวันหยุดราชการไทยประจำปี หรืออัปโหลดไฟล์ Excel / Word (.docx) / ภาพถ่ายประกาศวันหยุด</div></div>' +
+          '<div class="text-xs text-[var(--muted)]">ดึงวันหยุดราชการไทยประจำปี (รองรับถึง พ.ศ. 2573) หรืออัปโหลดไฟล์ Excel / Word (.docx) / ภาพถ่ายประกาศวันหยุด</div></div>' +
           '<div class="flex flex-wrap gap-2">' +
             '<button type="button" id="openPresetHolidaysBtn" class="twp-btn-primary !text-xs">โหลดวันหยุดราชการประจำปี</button>' +
             '<button type="button" id="openImportHolidaysBtn" class="twp-btn-secondary !text-xs">นำเข้าจาก Excel / Word / ภาพถ่าย</button>' +
@@ -88,9 +122,13 @@
             '<div><label class="block text-xs font-semibold mb-1">ชื่อวันหยุด *</label><input type="text" id="holNameInput" class="twp-input" placeholder="เช่น วันสงกรานต์ / วันหยุดพิเศษบริษัท" required /></div>' +
             '<button type="submit" class="twp-btn-primary w-full">บันทึกวันหยุด</button>' +
           '</form>' +
-          '<div class="lg:col-span-8 twp-card p-5 overflow-x-auto">' +
-            '<h3 class="text-base font-bold m-0 mb-3">รายการวันหยุดที่เปิดใช้งาน (' + holidays.length + ' วัน)</h3>' +
-            '<table class="w-full text-left border-collapse"><tbody>' + (rows || '<tr><td class="p-4 text-center text-sm text-[var(--muted)]">ยังไม่มีวันหยุด</td></tr>') + '</tbody></table>' +
+          '<div class="lg:col-span-8 twp-card p-5 space-y-3 overflow-x-auto">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<h3 class="text-base font-bold m-0">รายการวันหยุดที่เปิดใช้งาน — ' + scopeTitle + ' (' + scoped.length + ' วัน)</h3>' +
+              '<span class="text-[11px] text-[var(--muted)]">แสดงปีปัจจุบันอัตโนมัติ (ประวัติปีก่อนยังคงเก็บไว้ใช้กับรายงานย้อนหลัง)</span>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-1.5">' + yearPillsHtml + '</div>' +
+            '<table class="w-full text-left border-collapse"><tbody>' + (rows || '<tr><td class="p-6 text-center text-sm text-[var(--muted)]">' + emptyText + '</td></tr>') + '</tbody></table>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -263,18 +301,25 @@
       });
     });
 
+    document.querySelectorAll('[data-hol-year-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () { holYearFilter = btn.getAttribute('data-hol-year-filter'); renderAdminView(container); });
+    });
+
+    var targetHolYear = holYearFilter !== 'ALL' ? Number(holYearFilter) : TWP.App.state.year;
     var presetHolBtn = document.getElementById('openPresetHolidaysBtn');
-    if (presetHolBtn) presetHolBtn.addEventListener('click', function () { if (TWP.HolidayImporter) TWP.HolidayImporter.openModal('PRESET', TWP.App.state.year); });
+    if (presetHolBtn) presetHolBtn.addEventListener('click', function () { if (TWP.HolidayImporter) TWP.HolidayImporter.openModal('PRESET', targetHolYear); });
     var importHolBtn = document.getElementById('openImportHolidaysBtn');
-    if (importHolBtn) importHolBtn.addEventListener('click', function () { if (TWP.HolidayImporter) TWP.HolidayImporter.openModal('IMPORT', TWP.App.state.year); });
+    if (importHolBtn) importHolBtn.addEventListener('click', function () { if (TWP.HolidayImporter) TWP.HolidayImporter.openModal('IMPORT', targetHolYear); });
 
     var holForm = document.getElementById('addHolidayForm');
     if (holForm) {
       holForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        var holDateVal = document.getElementById('holDateInput').value;
         TWP.withButtonLoading(holForm, 'กำลังบันทึกวันหยุด...', async function () {
           try {
-            await TWP.Api.callGas('saveHoliday', { holiday_date: document.getElementById('holDateInput').value, holiday_name: document.getElementById('holNameInput').value.trim(), is_active: true });
+            await TWP.Api.callGas('saveHoliday', { holiday_date: holDateVal, holiday_name: document.getElementById('holNameInput').value.trim(), is_active: true });
+            if (holYearFilter !== 'ALL' && /^\d{4}/.test(holDateVal)) holYearFilter = holDateVal.slice(0, 4);
             TWP.toast('เพิ่มวันหยุดเรียบร้อยแล้ว', 'success');
             await TWP.App.refreshData(true);
           } catch (err) { TWP.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error'); }
