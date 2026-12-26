@@ -1,0 +1,145 @@
+/* ============================================================================
+ * TWP & Pedoed Leave System — Thai A4 Formal Print Layout ([A4-DOC-TABLE-SARABUN])
+ * Single-family Sarabun | Semantic HTML <table> only | Zero floating vowels
+ * ============================================================================ */
+
+#a4PrintRoot {
+  display: none;
+  font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
+  color: #111111;
+  background: #FFFFFF;
+}
+
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 14mm 14mm;
+  background: #FFFFFF;
+  color: #111111;
+  font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
+  font-size: 11.5pt;
+  line-height: 1.55;
+}
+
+.a4-sheet-landscape {
+  width: 297mm;
+  min-height: 210mm;
+  font-size: 10.5pt;
+}
+
+.a4-sheet * {
+  font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
+}
+
+.a4-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10pt;
+}
+
+.a4-table th,
+.a4-table td {
+  border: 1px solid #333333;
+  padding: 5pt 7pt;
+  vertical-align: top;
+  text-align: left;
+}
+
+.a4-table th {
+  background: #F2F3F8;
+  font-weight: 700;
+}
+
+.a4-table-plain {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10pt;
+}
+
+.a4-table-plain td {
+  border: none;
+  padding: 3pt 4pt;
+  vertical-align: middle;
+}
+
+.a4-sig-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14pt;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.a4-sig-table td {
+  width: 25%;
+  border: 1px solid #333333;
+  padding: 8pt 6pt;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.a4-sig-img {
+  max-width: 110px;
+  max-height: 46px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 4pt auto;
+}
+
+.a4-sig-line {
+  border-bottom: 1px dotted #444444;
+  height: 36pt;
+  margin-bottom: 4pt;
+}
+
+.a4-num {
+  text-align: right !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
+    font-size: 11.5pt !important;
+    line-height: 1.55 !important;
+  }
+
+  .no-print,
+  .brand-top-stripe,
+  #landingGateScreen,
+  #appShellScreen,
+  #modalRoot,
+  #toastStack {
+    display: none !important;
+  }
+
+  #a4PrintRoot {
+    display: block !important;
+  }
+
+  .a4-sheet {
+    width: auto;
+    min-height: auto;
+    padding: 0;
+    margin: 0;
+  }
+
+  tr,
+  .a4-sig-table,
+  .card-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

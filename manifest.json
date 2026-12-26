@@ -1,0 +1,24 @@
+{
+  "name": "ระบบแจ้งลาหยุดพนักงาน — ไทยวัฒนาพานิช & พีดูเอ็ด",
+  "short_name": "TWP Leave",
+  "description": "ระบบบริหารจัดการและแจ้งลาหยุดพนักงาน บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด และ บริษัท พีดูเอ็ด จำกัด (Pedoed Co.,Ltd.)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F8FD",
+  "theme_color": "#3A36B6",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "assets/img/twp-logo.png?v=1.2.0",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/twpnex-logo.png?v=1.2.0",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

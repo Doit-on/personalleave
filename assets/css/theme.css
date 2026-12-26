@@ -1,0 +1,516 @@
+/* ============================================================================
+ * TWP & Pedoed Employee Leave System — Dynamic Logo-Matched Theme (Light/Dark)
+ * Companies:
+ *   [data-company="TWP"]    -> Royal Indigo Blue (ทวพ Logo #3A36B6)
+ *   [data-company="PEEDOO"] -> Charcoal & Golden Yellow (TWPnex Logo #1C1B18 / #FFD200)
+ * Standard: Antigravity Master Standard v2.2.6 | Typography: Sarabun + Source Code Pro
+ * ============================================================================ */
+
+:root,
+[data-company="TWP"] {
+  --surface: #F6F7FC;
+  --card: #FFFFFF;
+  --sidebar: #ECEFFA;
+  --outline: #C3C7E0;
+  --outline-soft: #E0E3F3;
+  --text: #1B1D3B;
+  --muted: #52577A;
+
+  --primary: #3A36B6;
+  --primary-hover: #2E2A96;
+  --primary-fg: #FFFFFF;
+  --brand-accent: #5C58D6;
+  --brand-accent-soft: #E6E7FA;
+  --brand-stripe: linear-gradient(90deg, #2E2A96 0%, #3A36B6 55%, #6662E3 100%);
+
+  --sage-bg: #D9F6E8;
+  --sage-fg: #14402C;
+  --peach-bg: #FFEBE5;
+  --peach-fg: #542312;
+  --butter-bg: #FFF1D6;
+  --butter-fg: #4F3300;
+  --error-bg: #FFDAD6;
+  --error-fg: #93000A;
+  --error-border: #BA1A1A;
+}
+
+.dark,
+.dark[data-company="TWP"] {
+  --surface: #11121E;
+  --card: #1A1C2E;
+  --sidebar: #151726;
+  --outline: #35385A;
+  --outline-soft: #282B47;
+  --text: #F2F3FB;
+  --muted: #B1B5D1;
+
+  --primary: #6360E8;
+  --primary-hover: #7774F2;
+  --primary-fg: #FFFFFF;
+  --brand-accent: #8D8AF5;
+  --brand-accent-soft: #26294A;
+  --brand-stripe: linear-gradient(90deg, #4B48C9 0%, #6360E8 60%, #8D8AF5 100%);
+
+  --sage-bg: #173828;
+  --sage-fg: #C5F5DC;
+  --peach-bg: #3D241C;
+  --peach-fg: #FFD8CC;
+  --butter-bg: #3D2E12;
+  --butter-fg: #FFE4B3;
+  --error-bg: #4A191B;
+  --error-fg: #FFDAD6;
+  --error-border: #F87171;
+}
+
+/* Pedoed Co.,Ltd. (TWPnex) — Charcoal Black & Golden Yellow */
+[data-company="PEEDOO"] {
+  --surface: #FFFDF7;
+  --card: #FFFFFF;
+  --sidebar: #FAF4E1;
+  --outline: #D9CFAF;
+  --outline-soft: #EFE7CE;
+  --text: #1B1A17;
+  --muted: #5E594C;
+
+  --primary: #1D1C19;
+  --primary-hover: #33312B;
+  --primary-fg: #FFD200;
+  --brand-accent: #FFD200;
+  --brand-accent-soft: #FFF5C2;
+  --brand-stripe: linear-gradient(90deg, #1D1C19 0%, #1D1C19 52%, #FFD200 52%, #FFD200 100%);
+
+  --sage-bg: #DCF6E7;
+  --sage-fg: #153D29;
+  --peach-bg: #FFEDE4;
+  --peach-fg: #522414;
+  --butter-bg: #FFF3C4;
+  --butter-fg: #4A3500;
+  --error-bg: #FFDAD6;
+  --error-fg: #93000A;
+  --error-border: #BA1A1A;
+}
+
+.dark[data-company="PEEDOO"] {
+  --surface: #141310;
+  --card: #1F1D18;
+  --sidebar: #1A1813;
+  --outline: #403B2E;
+  --outline-soft: #302C22;
+  --text: #F7F4EC;
+  --muted: #C2BBA8;
+
+  --primary: #FFD200;
+  --primary-hover: #FFE047;
+  --primary-fg: #171612;
+  --brand-accent: #FFD200;
+  --brand-accent-soft: #383116;
+  --brand-stripe: linear-gradient(90deg, #FFD200 0%, #E5BC00 65%, #5C4E14 100%);
+
+  --sage-bg: #1A3A29;
+  --sage-fg: #C5F5DC;
+  --peach-bg: #3D251B;
+  --peach-fg: #FFD8CC;
+  --butter-bg: #3E3111;
+  --butter-fg: #FFE9A3;
+  --error-bg: #4A191B;
+  --error-fg: #FFDAD6;
+  --error-border: #F87171;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-family: 'Sarabun', 'TH Sarabun New', sans-serif;
+  font-size: clamp(14.5px, 1.05vw, 16px);
+  color: var(--text);
+  background: var(--surface);
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--surface);
+  color: var(--text);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* Subtle top brand accent hairline */
+.brand-top-stripe {
+  height: 4px;
+  width: 100%;
+  background: var(--brand-stripe);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  transition: background 0.25s ease;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+.font-mono-num {
+  font-family: 'Source Code Pro', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-hidden {
+  display: none !important;
+}
+
+/* Gentle entrance polish (respects reduced motion) */
+@keyframes twpReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.twp-reveal {
+  animation: twpReveal 0.24s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twp-reveal { animation: none; }
+}
+
+/* Live presence pulse indicator */
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #10B981;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: livePulse 2s infinite;
+}
+
+/* Desktop Collapsible Sidebar */
+@media (min-width: 1024px) {
+  #appShellScreen {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    transition: grid-template-columns 0.2s ease;
+  }
+  #appShellScreen.sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  #appShellScreen.sidebar-collapsed #appSidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+    padding: 0;
+    border-right: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .cal-cell {
+    min-height: 54px;
+    padding: 3px;
+    font-size: 0.72rem;
+  }
+  .twp-modal-box {
+    padding: 1rem;
+    border-radius: 14px;
+  }
+}
+
+/* Surfaces & Cards */
+.twp-card {
+  background: var(--card);
+  border: 1px solid var(--outline-soft);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(24, 24, 36, 0.045);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.twp-sidebar {
+  background: var(--sidebar);
+  border-right: 1px solid var(--outline-soft);
+  transition: background-color 0.22s ease;
+}
+
+.twp-topbar {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--outline-soft);
+}
+
+/* Accessible Touch Targets (>= 44px) */
+.btn-touch,
+button,
+select,
+input[type="text"],
+input[type="password"],
+input[type="date"],
+input[type="time"],
+input[type="number"],
+input[type="email"] {
+  min-height: 44px;
+}
+
+.twp-input {
+  width: 100%;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.96rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.twp-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.twp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--primary);
+  color: var(--primary-fg);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.55rem 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.08s;
+}
+.twp-btn-primary:hover { background: var(--primary-hover); }
+.twp-btn-primary:active { transform: scale(0.99); }
+.twp-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.twp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.twp-btn-secondary:hover { background: var(--sidebar); }
+
+.twp-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--error-bg);
+  color: var(--error-fg);
+  border: 1px solid var(--error-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Company Theme Switcher Chips */
+.company-chip {
+  border: 1.5px solid var(--outline-soft);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.company-chip.active {
+  border-color: var(--primary);
+  background: var(--brand-accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* Mon-Thu Month Selector Grid */
+.month-chip {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--outline-soft);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.month-chip.active {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+}
+
+/* Sidebar Navigation */
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.nav-item:hover { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.nav-item.active {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+/* Semantic Status Pills */
+.pill-sage { background: var(--sage-bg); color: var(--sage-fg); }
+.pill-butter { background: var(--butter-bg); color: var(--butter-fg); }
+.pill-peach { background: var(--peach-bg); color: var(--peach-fg); }
+.pill-brand { background: var(--brand-accent-soft); color: var(--text); border: 1px solid var(--outline-soft); }
+.pill-error { background: var(--error-bg); color: var(--error-fg); border: 1px solid var(--error-border); }
+
+/* Touch Signature Pad */
+.sig-canvas {
+  width: 100%;
+  height: 150px;
+  border: 2px dashed var(--outline);
+  border-radius: 12px;
+  background: #FFFFFF;
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+
+/* Calendar Grid */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-cell {
+  min-height: 78px;
+  border-radius: 10px;
+  border: 1px solid var(--outline-soft);
+  padding: 5px;
+  background: var(--card);
+  font-size: 0.8rem;
+}
+.cal-cell.cal-off {
+  background: color-mix(in srgb, var(--sidebar) 78%, transparent);
+  opacity: 0.82;
+}
+.cal-cell.cal-today {
+  border: 2px solid var(--primary);
+}
+
+/* Modal Backdrop */
+.twp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 16, 24, 0.56);
+  backdrop-filter: blur(3px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.twp-modal-box {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--outline-soft);
+  border-radius: 18px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.26);
+}
+
+/* Toast Notification */
+.twp-toast-stack {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 360px;
+}
+
+/* Global Top Indeterminate Busy Bar */
+.global-busy-bar {
+  position: fixed;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  z-index: 95;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.global-busy-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  background: linear-gradient(90deg, var(--primary), var(--brand-accent), var(--primary));
+  animation: twpBusySlide 1.15s infinite ease-in-out;
+}
+@keyframes twpBusySlide {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
+button[aria-busy="true"] {
+  opacity: 0.78;
+  cursor: wait !important;
+}
+
+/* Logo fitting guards across all devices */
+.brand-logo-twp {
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+.brand-logo-twpnex {
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+.dark .brand-logo-twpnex-wrap {
+  background: #FFFFFF;
+  padding: 4px 8px;
+  border-radius: 8px;
+  display: inline-block;
+}
+.dark .brand-logo-twp-wrap {
+  background: #FFFFFF;
+  padding: 3px;
+  border-radius: 9999px;
+  display: inline-block;
+}

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th" data-company="TWP">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com; frame-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com;" />
+  <meta name="theme-color" content="#3A36B6" id="metaThemeColor" />
+  <title>ระบบแจ้งลาหยุดพนักงาน — สำนักพิมพ์ไทยวัฒนาพานิช &amp; พีดูเอ็ด</title>
+  <link rel="icon" type="image/png" href="assets/img/twp-logo.png?v=1.2.0" id="dynamicFavicon" />
+  <link rel="manifest" href="manifest.json?v=1.2.0" />
+
+  <!-- Whitelisted CDNs ONLY (Master Standard v2.2.6 Profile A) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&family=Sarabun:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+
+  <link rel="stylesheet" href="assets/css/theme.css?v=1.2.0" />
+  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.2.0" />
+</head>
+<body>
+  <div class="brand-top-stripe no-print" aria-hidden="true"></div>
+  <div id="globalBusyBar" class="global-busy-bar hidden no-print" role="progressbar" aria-label="กำลังสื่อสารกับเซิร์ฟเวอร์"></div>
+
+  <!-- ========================================================================
+       1. FULL-SCREEN LANDING GATE (Hides Sidebar & Internal Menus Until Auth)
+       ======================================================================== -->
+  <main id="landingGateScreen" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md twp-card p-6 sm:p-7 space-y-5 twp-reveal">
+      <div class="flex items-start justify-between gap-2">
+        <div id="landingLogoSlot" class="min-w-0 flex-1"></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-open-manual class="twp-btn-secondary !px-2.5 !min-w-[44px]" aria-label="เปิดคู่มือการใช้งานระบบ" title="คู่มือการใช้งาน">
+            <span class="material-symbols-outlined text-lg">help</span>
+          </button>
+          <button type="button" data-toggle-theme class="twp-btn-secondary !px-2.5 !min-w-[44px]" aria-label="สลับโหมดสีสว่างหรือมืด">
+            <span class="material-symbols-outlined text-lg" data-theme-icon>dark_mode</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Company Theme Selector on Landing Gate -->
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="เลือกดูธีมบริษัท">
+        <button type="button" id="landingCompTwpBtn" data-preview-company="TWP" class="company-chip active text-left">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#3A36B6"></span>
+            <span class="truncate">ไทยวัฒนาพานิช</span>
+          </div>
+        </button>
+        <button type="button" id="landingCompPeedooBtn" data-preview-company="PEEDOO" class="company-chip text-left">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#FFD200;border:1px solid #1D1C19"></span>
+            <span class="truncate">TWPnex • พีดูเอ็ด</span>
+          </div>
+        </button>
+      </div>
+
+      <div>
+        <h1 class="text-xl font-bold m-0">ระบบแจ้งลาหยุดพนักงาน</h1>
+        <p id="landingCompanySubtitle" class="text-xs text-[var(--muted)] m-0 mt-0.5">บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="landingHealthPill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-butter">
+          กำลังตรวจสอบสถานะเซิร์ฟเวอร์...
+        </span>
+        <span id="landingOnlinePill" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold pill-brand">
+          <span class="live-dot"></span>
+          <span id="landingOnlineText">ออนไลน์ 0 คน</span>
+        </span>
+      </div>
+
+      <div id="loginErrorBox" role="alert" class="hidden p-3 rounded-xl pill-error text-sm font-semibold"></div>
+
+      <!-- Login Role Switcher: Staff vs System Admin -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--sidebar)] border border-[var(--outline-soft)]" role="tablist" aria-label="เลือกประเภทการเข้าสู่ระบบ">
+        <button type="button" id="tabLoginStaff" role="tab" aria-selected="true" class="rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-fg)]">
+          พนักงาน / ผู้บริหาร
+        </button>
+        <button type="button" id="tabLoginAdmin" role="tab" aria-selected="false" class="rounded-lg text-xs font-bold text-[var(--text)]">
+          ผู้ดูแลระบบ (Admin)
+        </button>
+      </div>
+
+      <form id="loginForm" class="space-y-3.5" autocomplete="off">
+        <div id="loginUsernameGroup">
+          <label for="loginUsername" class="block text-sm font-semibold mb-1">ชื่อจริง (ไม่ต้องมีคำนำหน้า)</label>
+          <input type="text" id="loginUsername" class="twp-input" placeholder="เช่น สมชาย, สมหญิง" required />
+        </div>
+        <div>
+          <label for="loginPassword" id="loginPasswordLabel" class="block text-sm font-semibold mb-1">รหัสพนักงาน (Password)</label>
+          <input type="password" id="loginPassword" class="twp-input font-mono-num" placeholder="กรอกรหัสพนักงาน 5 หลัก" required />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="twp-btn-primary w-full">
+          <span class="material-symbols-outlined text-lg">login</span>
+          <span>เข้าสู่ระบบ</span>
+        </button>
+      </form>
+
+      <!-- Collapsible API Connection Setup (Zero Hardcoded Secrets) -->
+      <details id="apiConfigDetails" class="rounded-xl border border-[var(--outline-soft)] p-3 bg-[var(--sidebar)]">
+        <summary class="text-xs font-bold cursor-pointer select-none">ตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์ (Google Apps Script URL)</summary>
+        <div class="mt-2.5 space-y-2">
+          <input type="text" id="gasApiUrlInput" class="twp-input text-xs font-mono-num" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Google Apps Script Web App URL" />
+          <button type="button" id="saveApiUrlBtn" class="twp-btn-secondary w-full !text-xs">บันทึกและทดสอบการเชื่อมต่อ</button>
+        </div>
+      </details>
+
+      <!-- Mandatory PDPA & Anti-Sensitive PII Safeguard ([PDPA-UI-MINIMIZE]) -->
+      <div class="pt-3 border-t border-[var(--outline-soft)] space-y-2 text-center">
+        <div class="text-[11px] text-[var(--muted)]">
+          🛡️ ระบบนี้ไม่มีนโยบายขอเลขประจำตัวประชาชน รหัสผ่านส่วนตัว หรือเลขที่บัญชีธนาคาร โปรดหลีกเลี่ยงการกรอกข้อมูลดังกล่าว
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button type="button" data-open-pdpa class="underline font-semibold !min-h-[44px] px-1" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">
+            🔒 มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA)
+          </button>
+          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.2.0 (2026-12-26)</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       2. POST-LOGIN 2-COLUMN SHARED APP SHELL (Collapsible Desktop/Tablet/Mobile)
+       ======================================================================== -->
+  <div id="appShellScreen" class="screen-hidden min-h-screen">
+
+    <!-- Mobile & Tablet Drawer Backdrop -->
+    <div id="mobileSidebarBackdrop" class="hidden fixed inset-0 bg-black/40 z-30 lg:hidden"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="appSidebar" class="twp-sidebar fixed lg:static inset-y-0 left-0 z-40 w-[268px] max-w-[84vw] transform -translate-x-full lg:translate-x-0 transition-all duration-200 flex flex-col justify-between p-4 pt-5 overflow-y-auto">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div id="sidebarLogoSlot" class="min-w-0 flex-1"></div>
+          <button type="button" id="sidebarCloseMobileBtn" class="twp-btn-secondary !px-2.5 !min-w-[44px] lg:hidden shrink-0" aria-label="ปิดเมนูด้านข้าง">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--outline-soft)] space-y-1">
+          <div id="sidebarUserGreeting" class="text-[11px] font-semibold text-[var(--muted)]">สวัสดีครับ</div>
+          <div id="sidebarUserName" class="font-bold text-sm truncate">-</div>
+          <div id="sidebarUserRole" class="text-xs text-[var(--muted)] truncate">-</div>
+          <div id="sidebarCompanyTag" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold pill-brand">-</div>
+        </div>
+
+        <nav class="space-y-1" aria-label="เมนูหลัก">
+          <button type="button" id="navBtnEmployee" data-route="EMPLOYEE" class="nav-item active">
+            <span class="material-symbols-outlined">event_available</span>
+            <span>ยื่นใบลา &amp; ปฏิทิน</span>
+          </button>
+          <button type="button" data-route="DASHBOARD" class="nav-item">
+            <span class="material-symbols-outlined">monitoring</span>
+            <span>ภาพรวม &amp; สถิติ</span>
+          </button>
+          <button type="button" id="navBtnHr" data-route="HR" class="nav-item hidden">
+            <span class="material-symbols-outlined">fact_check</span>
+            <span>อนุมัติ &amp; ฝ่ายบุคคล</span>
+          </button>
+          <button type="button" id="navBtnReports" data-route="REPORTS" class="nav-item">
+            <span class="material-symbols-outlined">assessment</span>
+            <span>รายงาน &amp; ส่งออก</span>
+          </button>
+          <button type="button" id="navBtnAdmin" data-route="ADMIN" class="nav-item hidden">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+            <span>จัดการหลังบ้าน</span>
+          </button>
+        </nav>
+
+        <div class="pt-3 border-t border-[var(--outline-soft)] space-y-1">
+          <button type="button" id="openProfileSigBtn" class="nav-item !text-xs">
+            <span class="material-symbols-outlined text-lg">draw</span>
+            <span>ลายเซ็นดิจิทัลของฉัน</span>
+          </button>
+          <button type="button" id="openChangePwBtn" class="nav-item !text-xs">
+            <span class="material-symbols-outlined text-lg">key</span>
+            <span>เปลี่ยนรหัสผ่าน</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-[var(--outline-soft)] space-y-2">
+        <button type="button" id="logoutBtn" class="twp-btn-danger w-full !text-xs">
+          <span class="material-symbols-outlined text-base">logout</span>
+          <span>ออกจากระบบ</span>
+        </button>
+        <div class="flex items-center justify-between text-[11px] text-[var(--muted)] px-1">
+          <button type="button" data-open-pdpa class="underline !min-h-[44px]" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">🔒 PDPA</button>
+          <span class="font-mono-num" data-app-version>v1.2.0 (2026-12-26)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-col min-w-0 pt-1">
+      <!-- Version Soft Refresh Banner ([SEMVER-COMPARE]) -->
+      <div id="versionRefreshBanner" class="hidden px-4 py-2 pill-butter flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+        <span id="versionRefreshText">มีเวอร์ชันใหม่พร้อมใช้งาน</span>
+        <button type="button" id="versionRefreshBtn" class="twp-btn-primary !py-1 !px-3 !text-xs">อัปเดตและรีเฟรชทันที</button>
+      </div>
+
+      <!-- Sticky Top Bar -->
+      <header class="twp-topbar sticky top-1 z-20 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <button type="button" id="mobileMenuBtn" class="twp-btn-secondary !px-2.5 !min-w-[44px]" aria-label="หดหรือขยายเมนูด้านข้าง" aria-expanded="true" title="หด / ขยายเมนูด้านข้าง">
+            <span class="material-symbols-outlined" id="sidebarToggleIcon">menu_open</span>
+          </button>
+
+          <!-- Prominent Live Presence Pill (Clickable Breakdown) -->
+          <button type="button" id="presenceCountPill" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--outline)] inline-flex items-center gap-2 whitespace-nowrap shadow-sm" aria-label="ดูจำนวนผู้เข้าใช้งานระบบขณะนี้" title="คลิกเพื่อดูรายละเอียดผู้ใช้งานออนไลน์">
+            <span class="live-dot"></span>
+            <span id="presenceCountText">ออนไลน์ 1 คน</span>
+          </button>
+
+          <!-- Multi-Company Switcher (Visible for Admin / MD / Manager) -->
+          <select id="topbarCompanySwitcher" class="hidden twp-input !w-auto !py-1 !px-2.5 text-xs font-bold" aria-label="เลือกบริษัทที่ต้องการดูข้อมูล">
+            <option value="ALL">ทุกบริษัท (ทวพ + พีดูเอ็ด)</option>
+            <option value="TWP">สำนักพิมพ์ไทยวัฒนาพานิช</option>
+            <option value="PEEDOO">พีดูเอ็ด (TWPnex)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button type="button" id="syncStatusPill" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold pill-sage inline-flex items-center gap-1 whitespace-nowrap" aria-label="สถานะการซิงค์ข้อมูล">
+            <span>🟢 ซิงค์ล่าสุด --:--</span>
+          </button>
+          <button type="button" id="manualPullBtn" class="twp-btn-secondary !px-2.5 !min-w-[44px] !text-xs" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด">
+            <span class="material-symbols-outlined text-base">refresh</span>
+            <span class="hidden md:inline">ดึงข้อมูลล่าสุด</span>
+          </button>
+          <button type="button" data-open-manual class="twp-btn-secondary !px-2.5 !min-w-[44px] !text-xs" aria-label="เปิดคู่มือการใช้งานระบบ" title="คู่มือการใช้งาน">
+            <span class="material-symbols-outlined text-base">help</span>
+            <span class="hidden md:inline">คู่มือ</span>
+          </button>
+          <button type="button" data-toggle-theme class="twp-btn-secondary !px-2.5 !min-w-[44px]" aria-label="สลับโหมดสีสว่างหรือมืด" title="สลับโหมดสี">
+            <span class="material-symbols-outlined text-base" data-theme-icon>dark_mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Canvas -->
+      <div id="mainViewContainer" class="p-3 sm:p-5 lg:p-6 max-w-full w-full mx-auto flex-1 min-w-0"></div>
+    </div>
+  </div>
+
+  <!-- Overlays & Formal A4 Print Container -->
+  <div id="modalRoot"></div>
+  <div id="toastStack" class="twp-toast-stack no-print"></div>
+  <div id="a4PrintRoot"></div>
+
+  <!-- Modular Classic Scripts (Zero-Build: works on GitHub Pages, Netlify, Local) -->
+  <script src="assets/js/config.js?v=1.2.0"></script>
+  <script src="assets/js/leave-calc.js?v=1.2.0"></script>
+  <script src="assets/js/api.js?v=1.2.0"></script>
+  <script src="assets/js/file-viewer.js?v=1.2.0"></script>
+  <script src="assets/js/auth.js?v=1.2.0"></script>
+  <script src="assets/js/employee-view.js?v=1.2.0"></script>
+  <script src="assets/js/dashboard-view.js?v=1.2.0"></script>
+  <script src="assets/js/hr-approval-view.js?v=1.2.0"></script>
+  <script src="assets/js/executive-report.js?v=1.2.0"></script>
+  <script src="assets/js/reports-view.js?v=1.2.0"></script>
+  <script src="assets/js/holiday-importer.js?v=1.2.0"></script>
+  <script src="assets/js/admin-schedule.js?v=1.2.0"></script>
+  <script src="assets/js/admin-overrides.js?v=1.2.0"></script>
+  <script src="assets/js/admin-view.js?v=1.2.0"></script>
+  <script src="assets/js/user-manual.js?v=1.2.0"></script>
+  <script src="assets/js/app.js?v=1.2.0"></script>
+</body>
+</html>

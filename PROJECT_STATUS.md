@@ -1,0 +1,61 @@
+# PROJECT_STATUS — TWP & Pedoed Employee Leave Request System (`Personel Leave TP`)
+
+- **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
+- **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
+- **Current Version:** `v1.2.0 (2026-12-26)`
+- **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
+- **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
+
+---
+
+## 1. Locked Sheet Schema Contract (8 Tabs — Append Columns on Right Only)
+
+1. `Employees`: `emp_id | username | password_hash | full_name | department | position | role | is_admin | approver_emp_id | email | signature_file_id | signature_url | status | is_deleted | created_at | updated_at | company_code`
+2. `Leave_Requests`: `request_id | emp_id | emp_name | emp_role | department | leave_type_code | leave_type_name | start_date | end_date | duration_mode | start_time | end_time | hours_count | total_days | reason | attachment_file_id | attachment_url | requester_sig_url | approver_sig_url | status | target_approver_role | approver_emp_id | approver_name | approved_at | approver_note | leave_year | is_deleted | deleted_at | deleted_by | created_at | updated_at | company_code`
+3. `Leave_Types`: `type_code | type_name_th | default_quota_days | require_doc_after_days | count_weekends | is_active | color_hex | sort_order | updated_at`
+4. `Leave_Quota_Overrides`: `emp_id | leave_year | type_code | custom_quota_days | carried_over_days | note | updated_at`
+5. `Company_Holidays`: `holiday_id | holiday_date | holiday_name | holiday_year | is_active | created_at | updated_at`
+6. `App_Settings`: `setting_key | setting_value | description | updated_at`
+7. `Audit_Logs`: `timestamp | actor_emp_id | actor_name | action | target_type | target_id | detail | entity_id`
+8. `Security_Audit_Log`: `timestamp | event_type | actor_masked | entity_id | action | status | detail`
+
+---
+
+## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
+
+- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.2.0`)
+- **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
+- **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
+- **Stable Production GAS Deployment Version:** `Version 2 (v1.1.0 — 2026-12-26)` → อัปเดตเป็น `Version 3 (v1.2.0 — 2026-12-26)` หลังวางไฟล์ `gas/` ที่อัปเดต 4 ไฟล์และ Deploy New Version
+- **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
+- **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
+
+---
+
+## 3. Handover Status
+
+### [DONE]
+- **`v1.2.0 (2026-12-26)`**:
+  - เพิ่มระบบ **Force First-Login Password Change** บังคับทั้งฝั่ง GAS Server (`gas/AuthService.gs`, `gas/SecurityService.gs`, `gas/Code.gs`) และหน้าเว็บ (`assets/js/auth.js`, `assets/js/config.js`, `assets/js/app.js`, `assets/js/api.js`): หากพนักงานยังใช้รหัสพนักงานเป็นรหัสผ่านเริ่มต้น ระบบจะเปิดหน้าต่างบังคับตั้งรหัสผ่านส่วนตัวใหม่อย่างน้อย 6 ตัวอักษร (และห้ามซ้ำรหัสพนักงาน) พร้อมออก Token ใหม่และบล็อกทุก API อื่นจนกว่าจะเปลี่ยนรหัสเสร็จ
+  - ยกระดับ **PDPA Public Repository Hardening**: ลบรายชื่อพนักงานจริง 31 คนออกจาก `gas/SeedService.gs` และลบชื่อจริง/รหัส Google Sheet-Drive ID ออกจากไฟล์เอกสารและโค้ดใน GitHub สาธารณะทั้งหมด พร้อมล้างประวัติ Commit เก่าให้สะอาด 100%
+- **`v1.1.0 (2026-12-26)`**:
+  - ปรับสายอนุมัติทั้ง 2 บริษัทเป็น **4 ระดับตามโครงสร้างองค์กร** ทั้งฝั่ง Frontend และ GAS Server (`gas/LeaveService.gs`, `gas/AdminService.gs`, `gas/NotifyService.gs`, `gas/LeaveCalcService.gs`, `gas/FileProxyService.gs`, `assets/js/hr-approval-view.js`, `assets/js/admin-view.js`, `assets/js/employee-view.js`, `assets/js/config.js`, `assets/js/app.js`):
+    - `EMPLOYEE` → ผู้จัดการแผนกเดียวกัน (`MANAGER`, same department) หรือ `Admin`
+    - `MANAGER` → ผู้จัดการทั่วไป (`GM`) เท่านั้น
+    - `GM` → กรรมการผู้จัดการ (`MD`) เท่านั้น
+    - `MD` → แจ้งหยุดเพื่อทราบ (อนุมัติอัตโนมัติ + ส่งอีเมลแจ้ง GM/ผู้จัดการ/Admin)
+  - ปรับช่องลงนามบนใบลา A4 เป็น 4 ช่องตรงบทบาท (*ผู้ขอลา / ผู้จัดการแผนก-Admin / ผู้จัดการทั่วไป GM / กรรมการผู้จัดการ MD*) และอัปเดตคู่มือ + Cache-busting `?v=1.1.0`
+- **`v1.0.0 (2026-12-26)`**:
+  - สร้างระบบแจ้งลาหยุดพนักงานครบทุกฟังก์ชันจากต้นแบบ `Personal Check` v1.4.0 และยกระดับเป็น **Dual-Company System** (`TWP` สำนักพิมพ์ไทยวัฒนาพานิช โทนน้ำเงิน Indigo `#3A36B6` + `PEEDOO` พีดูเอ็ด โลโก้ `TWPnex` โทนดำ-เหลืองทอง `#1D1C19` / `#FFD200`) พร้อม Dark Mode ทั้ง 2 ธีม
+  - เพิ่มระบบ **Admin สลับสังกัดบริษัทให้พนักงานได้ทันที** (Dropdown ในตารางพนักงาน + ฟอร์มแก้ไข) และตัวกรองบริษัทใน Topbar / Dashboard / HR Approval / Reports / A4 Print
+  - ตั้งค่าวันทำงานเริ่มต้น **จันทร์–ศุกร์** พร้อมเพิ่มฟังก์ชัน **กำหนดรอบทำงาน จันทร์–พฤหัสบดี (หยุดวันศุกร์) เฉพาะเดือนหรือช่วงวันที่** (`mon_thu_months_json`, `mon_thu_ranges_json`) คำนวณตรงกันทั้ง Client และ Server + แสดงป้ายบนปฏิทิน
+  - ยกระดับ **Live Active Presence & Usage Counter** บน Topbar และ Dashboard (`ออนไลน์ขณะนี้ / เข้าใช้งานวันนี้ / แยกตามบริษัท ทวพ-พีดูเอ็ด` เก็บใน `CacheService`)
+  - เตรียมรายชื่อพนักงานเริ่มต้นครบ 31 คนใน Google Sheet แบบจำกัดสิทธิ์ (6 แผนก `D01`–`D08`, รหัสผ่านเริ่มต้นเข้ารหัส `SHA256:`) และรหัส Admin ตรวจสอบฝั่งเซิร์ฟเวอร์ผ่าน `ScriptProperties` (`[PASSCODE-SERVER-ONLY]`)
+  - จัดทำคู่มือการใช้งานภาษาไทยครบ 7 หัวข้อ (`USER_MANUAL.md` + `assets/js/user-manual.js`), คู่มือการ Deploy (`DEPLOYMENT_GUIDE.md`) และสคริปต์ตรวจมาตรฐานอัตโนมัติ (`verify_standards.js`)
+
+### [KNOWN ISSUES]
+- ไม่มีปัญหาค้าง (Live `pingHealth` ผ่านแล้ว 100%, ฐานข้อมูล 8 แท็บ + พนักงาน 31 คน + โฟลเดอร์ Drive 4 โฟลเดอร์พร้อมใช้งาน)
+
+### [NEXT STEP]
+- เปิด [index.html](file:///c:/Users/nipon/OneDrive/Test%20app/Personel%20Leave%20TP/index.html) หรืออัปโหลดขึ้น GitHub Pages / Netlify แล้วเข้าแท็บ **ผู้ดูแลระบบ (Admin)** เพื่อกำหนดสังกัดบริษัท **พีดูเอ็ด (`TWPnex`)** ให้พนักงานที่เกี่ยวข้อง และตั้งบทบาทหัวหน้าแผนก (`MANAGER`) เพิ่มเติมตามโครงสร้างจริง
+- กำหนดเดือนที่ต้องการทำงาน **จันทร์–พฤหัสบดี (หยุดวันศุกร์)** ในแท็บ **ตั้งค่าวันทำงาน / รอบ จ.–พฤ.** ได้ทันที
