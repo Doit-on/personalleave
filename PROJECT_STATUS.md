@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.3.1 (2026-12-26)`
+- **Current Version:** `v1.3.2 (2026-12-26)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -23,10 +23,10 @@
 
 ## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
 
-- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.3.1`)
+- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.3.2`)
 - **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
 - **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
-- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1` is Frontend-only — no GAS redeploy required)*
+- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1–v1.3.2` are Frontend-only — no GAS redeploy required)*
 - **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
 - **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
 
@@ -35,6 +35,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.3.2 (2026-12-26)`**:
+  - เพิ่มปุ่มรูปดวงตา **แสดง/ซ่อนรหัสผ่าน** (`TWP.enhancePasswordInputs` ใน `assets/js/config.js` + `.pw-field-wrap`/`.pw-toggle-btn` ขนาด `44x44px` ใน `assets/css/theme.css`) ครอบคลุมช่องรหัสผ่านทุกจุดอัตโนมัติ: หน้าเข้าสู่ระบบ, หน้าต่างตั้งรหัสผ่านครั้งแรก, เปลี่ยนรหัสผ่านส่วนตัว และ Admin รีเซ็ตรหัสผ่าน *(Frontend-only — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.3.1 (2026-12-26)`**:
   - เพิ่มแถบกรอง **ปี พ.ศ.** ในหน้า *ปฏิทินวันหยุดบริษัท* (`assets/js/admin-view.js`): แสดงเฉพาะปีปัจจุบันโดยอัตโนมัติ (ขึ้นปีใหม่ 2570/2571 ตารางจะสลับไปปีใหม่เองโดยไม่ลบประวัติปีเก่า), แสดงจำนวนวันหยุดแต่ละปีในปุ่มเลือก (`พ.ศ. 2569`, `พ.ศ. 2570`, `ทั้งหมด`), และเชื่อมปีที่เลือกเข้ากับปุ่ม *โหลดวันหยุดราชการประจำปี* และ *นำเข้าไฟล์* *(Frontend-only — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.3.0 (2026-12-26)`**:

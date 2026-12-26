@@ -15,7 +15,7 @@
       nameTh: 'บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด',
       shortTh: 'สำนักพิมพ์ไทยวัฒนาพานิช',
       nameEn: 'Thai Watana Panich Press Co., Ltd.',
-      logoUrl: 'assets/img/twp-logo.png?v=1.3.1',
+      logoUrl: 'assets/img/twp-logo.png?v=1.3.2',
       themeColor: '#3A36B6',
       chartPrimary: '#3A36B6',
       chartSecondary: '#6662E3'
@@ -25,7 +25,7 @@
       nameTh: 'บริษัท พีดูเอ็ด จำกัด',
       shortTh: 'พีดูเอ็ด (TWPnex)',
       nameEn: 'Pedoed Co.,Ltd.',
-      logoUrl: 'assets/img/twpnex-logo.png?v=1.3.1',
+      logoUrl: 'assets/img/twpnex-logo.png?v=1.3.2',
       themeColor: '#1D1C19',
       chartPrimary: '#1D1C19',
       chartSecondary: '#E5B800'
@@ -38,7 +38,7 @@
     ENTITY_ID: 'ENT-TWP',
     DEFAULT_COMPANY: 'TWP',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec',
-    APP_VERSION: 'v1.3.1',
+    APP_VERSION: 'v1.3.2',
     APP_UPDATED: '2026-12-26',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
@@ -293,7 +293,45 @@
         });
       }
     }
+    TWP.enhancePasswordInputs(root);
   };
+
+  /**
+   * Automatically attaches an accessible >= 44x44px show/hide eye button to password inputs.
+   */
+  TWP.enhancePasswordInputs = function (rootEl) {
+    var scope = rootEl || document;
+    if (!scope || !scope.querySelectorAll) return;
+    scope.querySelectorAll('input[type="password"]').forEach(function (inp) {
+      if (inp.getAttribute('data-pw-enhanced') === '1' || !inp.parentNode) return;
+      inp.setAttribute('data-pw-enhanced', '1');
+      var wrap = document.createElement('div');
+      wrap.className = 'pw-field-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle-btn';
+      btn.setAttribute('aria-label', 'แสดงรหัสผ่าน');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('title', 'แสดง / ซ่อนรหัสผ่าน');
+      btn.innerHTML = '<span class="material-symbols-outlined text-xl" aria-hidden="true">visibility</span>';
+      btn.addEventListener('click', function () {
+        var reveal = inp.type === 'password';
+        inp.type = reveal ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        btn.setAttribute('aria-label', reveal ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+        btn.innerHTML = '<span class="material-symbols-outlined text-xl" aria-hidden="true">' + (reveal ? 'visibility_off' : 'visibility') + '</span>';
+        inp.focus();
+      });
+      wrap.appendChild(btn);
+    });
+  };
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', function () { TWP.enhancePasswordInputs(document); });
+  }
 
   TWP.closeModal = function () {
     modalLocked = false;
