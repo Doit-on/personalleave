@@ -91,9 +91,21 @@ function resolveApproverEmails(record) {
     return String(e.is_deleted).toUpperCase() !== 'TRUE' && String(e.status).toUpperCase() === 'ACTIVE';
   });
   var emails = [];
+  var directApvId = resolveAssignedApproverId(record);
+
+  // Priority 1: Direct assigned approver's email
+  if (directApvId) {
+    for (var d = 0; d < employees.length; d++) {
+      if (normalizeEmpId(employees[d].emp_id) === directApvId && employees[d].email) {
+        emails.push(employees[d].email);
+        return emails;
+      }
+    }
+  }
+
+  // Priority 2: Automatic 4-tier role/department fallback
   var targetRole = String(record.target_approver_role || 'MANAGER').toUpperCase();
   var recDept = String(record.department || '').trim();
-
   if (targetRole === 'MANAGER') {
     for (var i = 0; i < employees.length; i++) {
       if (String(employees[i].role).toUpperCase() === 'MANAGER' &&

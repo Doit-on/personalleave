@@ -15,6 +15,24 @@ function findActiveRequestById(reqId) {
   return null;
 }
 
+/**
+ * Resolves the authoritative direct approver emp_id for a request
+ * (prefers current Employees.approver_emp_id so Admin reassignments apply immediately).
+ */
+function resolveAssignedApproverId(req) {
+  var reqEmpId = normalizeEmpId(req && req.emp_id);
+  var employees = getAllRecords('Employees');
+  for (var i = 0; i < employees.length; i++) {
+    if (String(employees[i].is_deleted).toUpperCase() === 'TRUE') continue;
+    if (normalizeEmpId(employees[i].emp_id) === reqEmpId) {
+      var liveApv = normalizeEmpId(employees[i].approver_emp_id);
+      return (liveApv && liveApv !== reqEmpId) ? liveApv : '';
+    }
+  }
+  var fallbackApv = normalizeEmpId(req && req.approver_emp_id);
+  return (fallbackApv && fallbackApv !== reqEmpId) ? fallbackApv : '';
+}
+
 function handleSubmitLeave(actor, payload, requestId) {
   if (!payload || !payload.leave_type_code || !payload.start_date) {
     return buildJsonOutput(false, 'ERR_VALIDATION', 'กรุณาระบุประเภทการลาและวันที่ลาให้ครบถ้วน', null);
@@ -96,7 +114,7 @@ function handleSubmitLeave(actor, payload, requestId) {
       approver_sig_url: isMdNotice ? sigUrl : '',
       status: isMdNotice ? 'APPROVED' : 'PENDING',
       target_approver_role: targetApproverRole,
-      approver_emp_id: isMdNotice ? actor.empId : (actor.approverEmpId || ''),
+      approver_emp_id: isMdNotice ? actor.empId : ((actor.approverEmpId && actor.approverEmpId !== actor.empId) ? actor.approverEmpId : ''),
       approver_name: isMdNotice ? actor.fullName : '',
       approved_at: isMdNotice ? nowIso : '',
       approver_note: isMdNotice ? 'แจ้งหยุดเพื่อทราบโดยกรรมการผู้จัดการ (อนุมัติอัตโนมัติ)' : '',
@@ -220,10 +238,22 @@ function handleDecisionLeave(actor, payload) {
   var actorDept = String(actor.department || '').trim();
   var isSelf = normalizeEmpId(target.emp_id) === actor.empId;
   var isAdminActor = actor.role === 'ADMIN' || actor.isAdmin === true;
+  var assignedApproverId = resolveAssignedApproverId(target);
+  var isAssignedApprover = Boolean(assignedApproverId && normalizeEmpId(actor.empId) === assignedApproverId);
   var permitted = false;
   var denyMsg = 'คุณไม่มีสิทธิ์อนุมัติใบลารายการนี้ (ไม่สามารถอนุมัติใบลาของตนเองได้)';
 
-  if (targetEmpRole === 'EMPLOYEE') {
+  if (assignedApproverId) {
+    if (targetEmpRole === 'EMPLOYEE') {
+      permitted = !isSelf && (isAssignedApprover || isAdminActor);
+      if (!permitted) denyMsg = 'ใบลานี้ระบุผู้อนุมัติโดยตรงไว้แล้ว (อนุมัติได้เฉพาะผู้อนุมัติที่ระบุ หรือผู้ดูแลระบบ Admin เท่านั้น)';
+    } else if (targetEmpRole === 'MANAGER' || targetEmpRole === 'GM') {
+      permitted = !isSelf && isAssignedApprover;
+      if (!permitted) denyMsg = 'ใบลานี้ระบุผู้อนุมัติโดยตรงไว้แล้ว (อนุมัติได้เฉพาะผู้อนุมัติตามสายงานที่ระบุไว้เท่านั้น)';
+    } else if (targetEmpRole === 'MD') {
+      permitted = actor.role === 'MD' || isAssignedApprover || isAdminActor;
+    }
+  } else if (targetEmpRole === 'EMPLOYEE') {
     var isSameDeptManager = (actor.role === 'MANAGER' && targetDept !== '' && actorDept === targetDept);
     permitted = !isSelf && (isSameDeptManager || isAdminActor);
     if (!permitted) {
@@ -231,21 +261,17 @@ function handleDecisionLeave(actor, payload) {
     }
   } else if (targetEmpRole === 'MANAGER') {
     permitted = !isSelf && actor.role === 'GM';
-    if (!permitted) {
-      denyMsg = 'ใบลาของผู้จัดการแผนกต้องได้รับการอนุมัติโดยผู้จัดการทั่วไป (GM) เท่านั้น';
-    }
+    if (!permitted) denyMsg = 'ใบลาของผู้จัดการแผนกต้องได้รับการอนุมัติโดยผู้จัดการทั่วไป (GM) เท่านั้น';
   } else if (targetEmpRole === 'GM') {
     permitted = !isSelf && actor.role === 'MD';
-    if (!permitted) {
-      denyMsg = 'ใบลาของผู้จัดการทั่วไป (GM) ต้องได้รับการอนุมัติโดยกรรมการผู้จัดการ (MD) เท่านั้น';
-    }
+    if (!permitted) denyMsg = 'ใบลาของผู้จัดการทั่วไป (GM) ต้องได้รับการอนุมัติโดยกรรมการผู้จัดการ (MD) เท่านั้น';
   } else if (targetEmpRole === 'MD') {
     permitted = actor.role === 'MD' || isAdminActor;
   }
 
   if (!permitted) {
     appendSecurityLog('UNAUTHORIZED_ACCESS', maskActor(actor.empId), 'decideLeave', 'DENIED',
-      'Role=' + actor.role + ' Dept=' + actorDept + ' tried to decide ' + reqId + ' (targetRole=' + targetEmpRole + ', targetDept=' + targetDept + ')');
+      'Role=' + actor.role + ' tried ' + reqId + ' (targetRole=' + targetEmpRole + ', assigned=' + (assignedApproverId || 'AUTO') + ')');
     return buildJsonOutput(false, 'ERR_FORBIDDEN', denyMsg, null);
   }
 
@@ -292,9 +318,11 @@ function handleCancelOrSoftDeleteLeave(actor, payload) {
   var nowIso = nowBangkokIso();
 
   if (mode === 'SOFT_DELETE') {
-    var sameDeptMgr = actor.role === 'MANAGER' && String(actor.department || '').trim() === String(target.department || '').trim();
-    if (!(actor.isAdmin || actor.role === 'ADMIN' || actor.role === 'MD' || actor.role === 'GM' || sameDeptMgr)) {
-      return buildJsonOutput(false, 'ERR_FORBIDDEN', 'เฉพาะผู้จัดการแผนกเดียวกัน ผู้จัดการทั่วไป กรรมการผู้จัดการ หรือ Admin เท่านั้นที่ลบรายการได้', null);
+    var assignedId = resolveAssignedApproverId(target);
+    var isAssigned = Boolean(assignedId && normalizeEmpId(actor.empId) === assignedId);
+    var sameDeptMgr = !assignedId && actor.role === 'MANAGER' && String(actor.department || '').trim() === String(target.department || '').trim();
+    if (!(actor.isAdmin || actor.role === 'ADMIN' || actor.role === 'MD' || actor.role === 'GM' || isAssigned || sameDeptMgr)) {
+      return buildJsonOutput(false, 'ERR_FORBIDDEN', 'เฉพาะผู้อนุมัติที่ดูแล ผู้จัดการทั่วไป กรรมการผู้จัดการ หรือ Admin เท่านั้นที่ลบรายการได้', null);
     }
     withFastLock(function () {
       updateRecordByKey('Leave_Requests', 'request_id', reqId, {

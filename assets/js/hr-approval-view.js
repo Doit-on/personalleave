@@ -8,7 +8,7 @@
   'use strict';
 
   var TWP = global.TWP || {};
-  var filterState = { search: '', department: 'ALL', status: 'ALL' };
+  var filterState = { search: '', department: 'ALL', status: 'ALL', myQueueOnly: false };
 
   function canCurrentUserDecide(req, actor) {
     if (!actor || !req) return false;
@@ -17,9 +17,18 @@
     var isSelf = String(req.emp_id) === String(actor.emp_id);
     var empRole = String(req.emp_role || 'EMPLOYEE').toUpperCase();
     var isAdminActor = actor.role === 'ADMIN' || actor.is_admin === true;
+    var apv = TWP.resolveEmployeeApprover(req);
+
+    if (apv.id) {
+      var isAssigned = String(actor.emp_id) === apv.id;
+      if (empRole === 'EMPLOYEE') return !isSelf && (isAssigned || isAdminActor);
+      if (empRole === 'MANAGER' || empRole === 'GM') return !isSelf && isAssigned;
+      if (empRole === 'MD') return actor.role === 'MD' || isAssigned || isAdminActor;
+      return false;
+    }
+
     var sameDept = String(actor.department || '').trim() !== '' &&
       String(actor.department || '').trim() === String(req.department || '').trim();
-
     if (empRole === 'EMPLOYEE') return !isSelf && ((actor.role === 'MANAGER' && sameDept) || isAdminActor);
     if (empRole === 'MANAGER') return !isSelf && actor.role === 'GM';
     if (empRole === 'GM') return !isSelf && actor.role === 'MD';
@@ -29,9 +38,11 @@
 
   function getFilteredRequests() {
     var compFilter = TWP.App.state.companyFilter || 'ALL';
+    var actor = TWP.App.state.user || {};
     var list = (TWP.App.state.requests || []).slice();
     return list.filter(function (r) {
       if (compFilter !== 'ALL' && TWP.normalizeCompanyCode(r.company_code) !== compFilter) return false;
+      if (filterState.myQueueOnly && !canCurrentUserDecide(r, actor)) return false;
       if (filterState.department !== 'ALL' && r.department !== filterState.department) return false;
       if (filterState.status !== 'ALL' && String(r.status).toUpperCase() !== filterState.status) return false;
       if (filterState.search) {
@@ -48,6 +59,10 @@
   function renderHrView(container) {
     var st = TWP.App.state;
     var actor = st.user || {};
+    var compFilter = st.companyFilter || 'ALL';
+    var myQueueCount = (st.requests || []).filter(function (r) {
+      return (compFilter === 'ALL' || TWP.normalizeCompanyCode(r.company_code) === compFilter) && canCurrentUserDecide(r, actor);
+    }).length;
     var filtered = getFilteredRequests();
     var depts = [];
     (st.employees || []).forEach(function (e) {
@@ -62,9 +77,12 @@
       var meta = TWP.CONFIG.STATUS_META[r.status] || { label: r.status, pill: 'pill-butter' };
       var comp = TWP.getCompanyMeta(r.company_code);
       var allowDecide = canCurrentUserDecide(r, actor);
-      var targetRoleTh = r.emp_role === 'GM'
-        ? 'กรรมการผู้จัดการ (MD)'
-        : (r.emp_role === 'MANAGER' ? 'ผู้จัดการทั่วไป (GM)' : 'ผจก.แผนกเดียวกัน / Admin');
+      var apv = TWP.resolveEmployeeApprover(r);
+      var targetLabel = apv.id
+        ? ('ผู้อนุมัติตรง: ' + apv.name)
+        : ('ผู้อนุมัติ: ' + (r.emp_role === 'GM' ? 'กรรมการผู้จัดการ (MD)' : (r.emp_role === 'MANAGER' ? 'ผู้จัดการทั่วไป (GM)' : 'ผจก.แผนกเดียวกัน / Admin')));
+      var canSoftDel = actor.is_admin || actor.role === 'ADMIN' || actor.role === 'MD' || actor.role === 'GM' ||
+        (apv.id ? String(actor.emp_id) === apv.id : (actor.role === 'MANAGER' && String(actor.department || '') === String(r.department || '')));
       var durLabel = TWP.CONFIG.DURATION_LABELS[r.duration_mode] || 'เต็มวัน';
       if (r.duration_mode === 'HOURS') durLabel += ' (' + TWP.fmtNum(r.hours_count) + ' ชม.)';
 
@@ -72,7 +90,7 @@
         '<tr class="border-b border-[var(--outline-soft)] text-sm">' +
           '<td class="py-3 pr-2">' +
             '<div class="font-mono-num text-xs font-bold">' + TWP.escHtml(r.request_id) + '</div>' +
-            '<div class="text-[11px] text-[var(--muted)]">ผู้อนุมัติ: ' + TWP.escHtml(targetRoleTh) + '</div>' +
+            '<div class="text-[11px] ' + (apv.id ? 'font-semibold' : 'text-[var(--muted)]') + '">' + TWP.escHtml(targetLabel) + '</div>' +
           '</td>' +
           '<td class="py-3 px-2">' +
             '<div class="font-semibold">' + TWP.escHtml(r.emp_name) + '</div>' +
@@ -102,7 +120,7 @@
                 ? '<button type="button" data-decide-req="' + TWP.escHtml(r.request_id) + '" class="twp-btn-primary !px-2.5 !text-xs">พิจารณาอนุมัติ</button>'
                 : '') +
               '<button type="button" data-a4-req="' + TWP.escHtml(r.request_id) + '" class="twp-btn-secondary !px-2.5 !text-xs">พิมพ์ A4</button>' +
-              ((actor.is_admin || actor.role === 'ADMIN' || actor.role === 'MD' || actor.role === 'GM' || (actor.role === 'MANAGER' && String(actor.department || '') === String(r.department || '')))
+              (canSoftDel
                 ? '<button type="button" data-softdel-req="' + TWP.escHtml(r.request_id) + '" class="twp-btn-danger !px-2.5 !text-xs" aria-label="ลบรายการ">ลบ</button>'
                 : '') +
             '</div>' +
@@ -120,6 +138,15 @@
             '<button type="button" id="exportXlsxBtn" class="twp-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">table_view</span><span>Excel (.xlsx)</span></button>' +
             '<button type="button" id="exportCsvBtn" class="twp-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">csv</span><span>CSV (Thai BOM)</span></button>' +
           '</div>' +
+        '</div>' +
+
+        '<div class="flex flex-wrap items-center gap-2">' +
+          '<button type="button" id="hrBtnMyQueue" class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 ' +
+            (filterState.myQueueOnly ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'twp-btn-secondary') + '">' +
+            '<span>🔔 รอฉันอนุมัติ (' + TWP.fmtNum(myQueueCount, 0) + ')</span></button>' +
+          '<button type="button" id="hrBtnAllQueue" class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 ' +
+            (!filterState.myQueueOnly ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'twp-btn-secondary') + '">' +
+            '<span>รายการทั้งหมด</span></button>' +
         '</div>' +
 
         '<div class="twp-card p-4 grid grid-cols-1 md:grid-cols-3 gap-3">' +
@@ -148,6 +175,12 @@
         '</div>' +
       '</div>';
 
+    document.getElementById('hrBtnMyQueue').addEventListener('click', function () {
+      filterState.myQueueOnly = true; renderHrView(container);
+    });
+    document.getElementById('hrBtnAllQueue').addEventListener('click', function () {
+      filterState.myQueueOnly = false; renderHrView(container);
+    });
     document.getElementById('hrSearchInput').addEventListener('input', function (ev) {
       filterState.search = ev.target.value; renderHrView(container);
     });
@@ -278,9 +311,13 @@
         : '<div class="a4-sig-line"></div>';
     };
 
-    var isMgrApproved = req.status === 'APPROVED' && req.emp_role === 'EMPLOYEE';
-    var isGmApproved = req.status === 'APPROVED' && req.emp_role === 'MANAGER';
-    var isMdApproved = req.status === 'APPROVED' && (req.emp_role === 'GM' || req.emp_role === 'MD');
+    var actualApv = (TWP.App.state.employees || []).find(function (e) {
+      return String(e.emp_id) === String(req.approver_emp_id || '');
+    });
+    var apvRole = actualApv ? String(actualApv.role || '').toUpperCase() : '';
+    var isMdApproved = req.status === 'APPROVED' && (apvRole ? apvRole === 'MD' : (req.emp_role === 'GM' || req.emp_role === 'MD'));
+    var isGmApproved = req.status === 'APPROVED' && !isMdApproved && (apvRole ? apvRole === 'GM' : req.emp_role === 'MANAGER');
+    var isMgrApproved = req.status === 'APPROVED' && !isMdApproved && !isGmApproved;
 
     return (
       '<div class="a4-sheet" id="a4SheetContent">' +

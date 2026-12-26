@@ -15,7 +15,7 @@
       nameTh: 'บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด',
       shortTh: 'สำนักพิมพ์ไทยวัฒนาพานิช',
       nameEn: 'Thai Watana Panich Press Co., Ltd.',
-      logoUrl: 'assets/img/twp-logo.png?v=1.2.1',
+      logoUrl: 'assets/img/twp-logo.png?v=1.3.0',
       themeColor: '#3A36B6',
       chartPrimary: '#3A36B6',
       chartSecondary: '#6662E3'
@@ -25,7 +25,7 @@
       nameTh: 'บริษัท พีดูเอ็ด จำกัด',
       shortTh: 'พีดูเอ็ด (TWPnex)',
       nameEn: 'Pedoed Co.,Ltd.',
-      logoUrl: 'assets/img/twpnex-logo.png?v=1.2.1',
+      logoUrl: 'assets/img/twpnex-logo.png?v=1.3.0',
       themeColor: '#1D1C19',
       chartPrimary: '#1D1C19',
       chartSecondary: '#E5B800'
@@ -38,7 +38,7 @@
     ENTITY_ID: 'ENT-TWP',
     DEFAULT_COMPANY: 'TWP',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec',
-    APP_VERSION: 'v1.2.1',
+    APP_VERSION: 'v1.3.0',
     APP_UPDATED: '2026-12-26',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
@@ -83,6 +83,25 @@
 
   TWP.getCompanyMeta = function (code) {
     return TWP.COMPANIES[TWP.normalizeCompanyCode(code)];
+  };
+
+  /**
+   * Resolves the authoritative direct approver for an employee or leave request
+   * (prefers live Employees.approver_emp_id so Admin reassignments apply immediately).
+   */
+  TWP.resolveEmployeeApprover = function (empOrReq, employees) {
+    var list = employees || (TWP.App && TWP.App.state && TWP.App.state.employees) || [];
+    var empId = String((empOrReq && empOrReq.emp_id) || '').trim();
+    var liveEmp = empId ? list.find(function (e) { return String(e.emp_id) === empId; }) : null;
+    var rawId = liveEmp ? String(liveEmp.approver_emp_id || '').trim() : String((empOrReq && empOrReq.approver_emp_id) || '').trim();
+    var apvId = (rawId && rawId !== empId) ? rawId : '';
+    var apvEmp = apvId ? list.find(function (e) { return String(e.emp_id) === apvId; }) : null;
+    return {
+      id: apvId,
+      emp: apvEmp || null,
+      name: apvEmp ? apvEmp.full_name : (apvId ? ('รหัส ' + apvId) : ''),
+      role: apvEmp ? String(apvEmp.role || '').toUpperCase() : ''
+    };
   };
 
   /**

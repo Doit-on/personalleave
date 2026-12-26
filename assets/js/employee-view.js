@@ -78,13 +78,14 @@
       ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-peach">วันทำงานปกติ: จันทร์–เสาร์</span>'
       : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-sage">วันทำงานปกติ: จันทร์–ศุกร์ (หยุดเสาร์–อาทิตย์)</span>';
 
+    var myApv = TWP.resolveEmployeeApprover(user, st.employees);
     var routingNote = user.role === 'MD'
       ? 'สิทธิ์กรรมการผู้จัดการ: ยื่นแจ้งวันหยุดจะอนุมัติอัตโนมัติ (แจ้งเพื่อทราบ) พร้อมส่งอีเมลแจ้งผู้จัดการทั่วไป/ผู้จัดการ/HR'
-      : (user.role === 'GM'
-        ? 'สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงกรรมการผู้จัดการ (MD)'
-        : (user.role === 'MANAGER'
-          ? 'สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงผู้จัดการทั่วไป (GM)'
-          : ('สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงผู้จัดการแผนก (' + (user.department || 'แผนกตนเอง') + ') หรือผู้ดูแลระบบ (Admin)')));
+      : (myApv.id
+        ? ('ผู้อนุมัติโดยตรงของคุณ: ' + myApv.name + (user.role === 'EMPLOYEE' ? ' (หรือ Admin กรณีเร่งด่วน)' : ''))
+        : (user.role === 'GM' ? 'สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงกรรมการผู้จัดการ (MD)'
+          : (user.role === 'MANAGER' ? 'สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงผู้จัดการทั่วไป (GM)'
+            : ('สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงผู้จัดการแผนก (' + (user.department || 'แผนกตนเอง') + ') หรือผู้ดูแลระบบ (Admin)'))));
 
     container.innerHTML =
       '<div class="space-y-5 twp-reveal">' +

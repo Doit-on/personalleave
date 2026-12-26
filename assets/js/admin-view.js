@@ -123,6 +123,30 @@
     );
   }
 
+  function buildApproverOptions(employees, selfId, curApvId) {
+    var cur = String(curApvId || '').trim();
+    var self = String(selfId || '').trim();
+    var rank = { MD: 1, GM: 2, MANAGER: 3 };
+    var candidates = (employees || []).filter(function (e) {
+      var role = String(e.role || '').toUpperCase();
+      return String(e.emp_id) !== self &&
+        String(e.status || 'ACTIVE').toUpperCase() !== 'INACTIVE' &&
+        String(e.is_deleted || '').toUpperCase() !== 'TRUE' &&
+        (role === 'MANAGER' || role === 'GM' || role === 'MD');
+    }).sort(function (a, b) {
+      var ra = rank[String(a.role).toUpperCase()] || 9;
+      var rb = rank[String(b.role).toUpperCase()] || 9;
+      return ra !== rb ? ra - rb : String(a.emp_id).localeCompare(String(b.emp_id));
+    });
+    var opts = '<option value="" ' + (!cur ? 'selected' : '') + '>อัตโนมัติตามระดับตำแหน่ง</option>';
+    opts += candidates.map(function (c) {
+      var tag = c.role === 'MD' ? 'MD' : (c.role === 'GM' ? 'GM' : 'ผจก.');
+      var label = '[' + tag + '] ' + c.full_name + (c.department ? ' (' + c.department + ')' : '');
+      return '<option value="' + TWP.escHtml(c.emp_id) + '" ' + (String(c.emp_id) === cur ? 'selected' : '') + '>' + TWP.escHtml(label) + '</option>';
+    }).join('');
+    return opts;
+  }
+
   function renderEmployeesTab(employees) {
     var twpCount = employees.filter(function (e) { return TWP.normalizeCompanyCode(e.company_code) === 'TWP'; }).length;
     var peedooCount = employees.filter(function (e) { return TWP.normalizeCompanyCode(e.company_code) === 'PEEDOO'; }).length;
@@ -145,6 +169,11 @@
           '<td class="py-2.5 px-2 text-xs">' + TWP.escHtml(e.department || '-') + '</td>' +
           '<td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (e.role === 'MD' ? 'pill-peach' : (e.role === 'GM' ? 'pill-brand' : (e.role === 'MANAGER' ? 'pill-butter' : 'pill-sage'))) + '">' + TWP.escHtml(TWP.CONFIG.ROLES[e.role] || e.role) + '</span>' +
             (e.is_admin ? ' <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">Admin</span>' : '') + '</td>' +
+          '<td class="py-2.5 px-2">' +
+            '<select data-quick-approver="' + TWP.escHtml(e.emp_id) + '" class="twp-input !min-h-[38px] !py-1 !px-2 text-xs !w-auto max-w-[215px]" aria-label="เลือกผู้อนุมัติโดยตรงของ ' + TWP.escHtml(e.full_name) + '">' +
+              buildApproverOptions(employees, e.emp_id, e.approver_emp_id) +
+            '</select>' +
+          '</td>' +
           '<td class="py-2.5 pl-2 text-right whitespace-nowrap"><div class="inline-flex gap-1">' +
             '<button type="button" data-edit-emp="' + TWP.escHtml(e.emp_id) + '" class="twp-btn-secondary !px-2.5 !text-xs">แก้ไข</button>' +
             '<button type="button" data-unlock-emp="' + TWP.escHtml(e.username) + '" class="twp-btn-secondary !px-2 !text-xs" title="ปลดล็อกกรณีกรอกรหัสผิดครบ 5 ครั้ง">ปลดล็อก</button>' +
@@ -161,8 +190,8 @@
     return (
       '<div class="twp-card p-5 space-y-3">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div><h3 class="text-base font-bold m-0">รายชื่อพนักงานและการกำหนดสังกัดบริษัท (' + employees.length + ' คน)</h3>' +
-          '<p class="text-xs text-[var(--muted)] m-0">Admin สลับบริษัทของพนักงานได้ทันทีจากช่องเลือกในตาราง โทนสีและโลโก้ของพนักงานจะเปลี่ยนตามบริษัทอัตโนมัติ</p></div>' +
+          '<div><h3 class="text-base font-bold m-0">รายชื่อพนักงาน สังกัดบริษัท และผู้อนุมัติโดยตรง (' + employees.length + ' คน)</h3>' +
+          '<p class="text-xs text-[var(--muted)] m-0">Admin สลับบริษัทและระบุหัวหน้าสายตรง (ผู้อนุมัติ) ของพนักงานแต่ละคนได้ทันทีจากตาราง</p></div>' +
           '<button type="button" id="addEmployeeBtn" class="twp-btn-primary !text-xs">+ เพิ่มพนักงานใหม่</button>' +
         '</div>' +
         '<div class="flex flex-wrap gap-2">' +
@@ -171,8 +200,8 @@
           pillBtn('PEEDOO', 'พีดูเอ็ด — TWPnex (' + peedooCount + ')') +
         '</div>' +
         '<div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
-          '<thead><tr class="border-b border-[var(--outline)] text-xs text-[var(--muted)]"><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>สังกัดบริษัท</th><th>แผนก</th><th>บทบาท / สิทธิ์</th><th class="text-right">จัดการ</th></tr></thead>' +
-          '<tbody>' + (rows || '<tr><td colspan="6" class="p-6 text-center text-sm text-[var(--muted)]">ไม่มีพนักงานในกลุ่มที่เลือก</td></tr>') + '</tbody></table></div>' +
+          '<thead><tr class="border-b border-[var(--outline)] text-xs text-[var(--muted)]"><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>สังกัดบริษัท</th><th>แผนก</th><th>บทบาท / สิทธิ์</th><th>ผู้อนุมัติโดยตรง</th><th class="text-right">จัดการ</th></tr></thead>' +
+          '<tbody>' + (rows || '<tr><td colspan="7" class="p-6 text-center text-sm text-[var(--muted)]">ไม่มีพนักงานในกลุ่มที่เลือก</td></tr>') + '</tbody></table></div>' +
       '</div>'
     );
   }
@@ -196,12 +225,39 @@
           await TWP.Api.callGas('saveEmployee', {
             emp_id: emp.emp_id, username: emp.username, full_name: emp.full_name,
             department: emp.department, position: emp.position, role: emp.role,
-            email: emp.email, is_admin: emp.is_admin, company_code: newComp, status: emp.status || 'ACTIVE'
+            email: emp.email, is_admin: emp.is_admin, company_code: newComp,
+            approver_emp_id: emp.approver_emp_id || '', status: emp.status || 'ACTIVE'
           });
           TWP.toast('ย้าย ' + emp.full_name + ' ไปสังกัด ' + TWP.getCompanyMeta(newComp).shortTh + ' เรียบร้อยแล้ว', 'success');
           await TWP.App.refreshData(true);
         } catch (err) {
           TWP.toast(err.message || 'เปลี่ยนสังกัดบริษัทไม่สำเร็จ', 'error');
+          sel.disabled = false;
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-quick-approver]').forEach(function (sel) {
+      sel.addEventListener('change', async function () {
+        var empId = sel.getAttribute('data-quick-approver');
+        var newApv = sel.value;
+        var allEmps = TWP.App.state.employees || [];
+        var emp = allEmps.find(function (e) { return String(e.emp_id) === String(empId); });
+        if (!emp) return;
+        sel.disabled = true;
+        try {
+          await TWP.Api.callGas('saveEmployee', {
+            emp_id: emp.emp_id, username: emp.username, full_name: emp.full_name,
+            department: emp.department, position: emp.position, role: emp.role,
+            email: emp.email, is_admin: emp.is_admin, company_code: emp.company_code,
+            approver_emp_id: newApv, status: emp.status || 'ACTIVE'
+          });
+          var apvObj = newApv ? allEmps.find(function (e) { return String(e.emp_id) === String(newApv); }) : null;
+          var apvTxt = apvObj ? apvObj.full_name : 'อัตโนมัติตามระดับตำแหน่ง';
+          TWP.toast('กำหนดผู้อนุมัติของ ' + emp.full_name + ' เป็น ' + apvTxt + ' เรียบร้อยแล้ว', 'success');
+          await TWP.App.refreshData(true);
+        } catch (err) {
+          TWP.toast(err.message || 'กำหนดผู้อนุมัติไม่สำเร็จ', 'error');
           sel.disabled = false;
         }
       });
@@ -312,7 +368,7 @@
   }
 
   function openEmployeeModal(emp) {
-    var d = emp || { emp_id: '', username: '', full_name: '', department: '', position: 'พนักงาน', role: 'EMPLOYEE', is_admin: false, company_code: 'TWP', email: '', status: 'ACTIVE' };
+    var d = emp || { emp_id: '', username: '', full_name: '', department: '', position: 'พนักงาน', role: 'EMPLOYEE', is_admin: false, company_code: 'TWP', approver_emp_id: '', email: '', status: 'ACTIVE' };
     var cCode = TWP.normalizeCompanyCode(d.company_code);
     var depts = [];
     try { depts = JSON.parse((TWP.App.state.settings || {}).departments_json || '[]'); } catch (e) { depts = []; }
@@ -347,6 +403,9 @@
             '</select></div>' +
           '<div><label class="block text-xs font-semibold mb-1">ตำแหน่ง</label><input type="text" id="emPos" class="twp-input" value="' + TWP.escHtml(d.position || '') + '" /></div>' +
         '</div>' +
+        '<div><label class="block text-xs font-semibold mb-1">ผู้อนุมัติโดยตรง (หัวหน้าสายตรง)</label>' +
+          '<select id="emApprover" class="twp-input">' + buildApproverOptions(TWP.App.state.employees || [], d.emp_id, d.approver_emp_id) + '</select>' +
+          '<div class="text-[11px] text-[var(--muted)] mt-0.5">หากระบุไว้ ใบลาจะส่งตรงถึงผู้อนุมัติคนนี้เท่านั้น (สำหรับพนักงานทั่วไป Admin ยังอนุมัติแทนกรณีเร่งด่วนได้)</div></div>' +
         '<div><label class="block text-xs font-semibold mb-1">อีเมลแจ้งเตือน</label><input type="email" id="emEmail" class="twp-input" value="' + TWP.escHtml(d.email || '') + '" /></div>' +
         '<div><label class="block text-xs font-semibold mb-1">รีเซ็ตรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label><input type="password" id="emResetPw" class="twp-input" placeholder="ระบุรหัสใหม่ถ้าต้องการรีเซ็ต" /></div>' +
         '<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="emIsAdmin" ' + (d.is_admin ? 'checked' : '') + ' class="w-4 h-4" /> มอบสิทธิ์ผู้ดูแลระบบหลังบ้าน (Admin)</label>' +
@@ -364,7 +423,8 @@
             emp_id: document.getElementById('emId').value.trim(), username: document.getElementById('emUser').value.trim(),
             full_name: document.getElementById('emFull').value.trim(), company_code: document.getElementById('emCompany').value,
             department: document.getElementById('emDept').value, position: document.getElementById('emPos').value.trim(),
-            role: document.getElementById('emRole').value, email: document.getElementById('emEmail').value.trim(),
+            role: document.getElementById('emRole').value, approver_emp_id: document.getElementById('emApprover').value,
+            email: document.getElementById('emEmail').value.trim(),
             is_admin: document.getElementById('emIsAdmin').checked, reset_password: document.getElementById('emResetPw').value.trim(), status: 'ACTIVE'
           });
           TWP.closeModal(); TWP.toast('บันทึกข้อมูลพนักงานเรียบร้อยแล้ว', 'success'); await TWP.App.refreshData(true);

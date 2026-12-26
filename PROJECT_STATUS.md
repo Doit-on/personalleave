@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.2.1 (2026-12-26)`
+- **Current Version:** `v1.3.0 (2026-12-26)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -23,10 +23,10 @@
 
 ## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
 
-- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.2.1`)
+- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v1.3.0`)
 - **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
 - **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
-- **Stable Production GAS Deployment Version:** `Version 2 (v1.1.0 — 2026-12-26)` → อัปเดตเป็น `Version 3 (v1.2.0 — 2026-12-26)` หลังวางไฟล์ `gas/` ที่อัปเดต 4 ไฟล์และ Deploy New Version
+- **Stable Production GAS Deployment Version:** `Version 3 (v1.2.0 — 2026-12-26)` → อัปเดตเป็น `Version 4 (v1.3.0 — 2026-12-26)` หลังวางไฟล์ `gas/` ที่อัปเดต 4 ไฟล์ (`Config.gs`, `AdminService.gs`, `LeaveService.gs`, `NotifyService.gs`) และ Deploy New Version
 - **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
 - **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
 
@@ -35,6 +35,10 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.3.0 (2026-12-26)`**:
+  - เพิ่มระบบ **Direct Line Approver Mapping (`approver_emp_id`)** ครบทุกระดับ (`EMPLOYEE → MANAGER`, `MANAGER → GM`, `GM → MD`) ทั้งสองบริษัทโดยไม่ต้องเปลี่ยน Schema Google Sheet (ใช้คอลัมน์ `approver_emp_id` ที่มีอยู่แล้ว)
+  - อัปเดต GAS Backend 4 ไฟล์ (`gas/Config.gs`, `gas/AdminService.gs`, `gas/LeaveService.gs`, `gas/NotifyService.gs`): ป้องกันกำหนดตนเองเป็นผู้อนุมัติ, ล็อกสิทธิ์อนุมัติ Priority 1 (ผู้อนุมัติโดยตรง + Admin อนุมัติแทนระดับ `EMPLOYEE` กรณีเร่งด่วน) และ Fallback Priority 2 (สายอนุมัติ 4 ระดับอัตโนมัติเมื่อไม่ได้ระบุ) พร้อมส่งอีเมลแจ้งเตือนตรงถึงผู้อนุมัติที่ระบุ
+  - อัปเดต Frontend (`assets/js/config.js`, `assets/js/admin-view.js`, `assets/js/hr-approval-view.js`, `assets/js/employee-view.js`, `assets/js/user-manual.js`, `index.html`): ช่องเลือก **ผู้อนุมัติโดยตรง** ในตารางและฟอร์มแก้ไขพนักงาน, ปุ่มกรองด่วน **🔔 รอฉันอนุมัติ (N)**, แสดงชื่อหัวหน้าสายตรงบนหน้ายื่นใบลาของพนักงาน, และจัดวางลายเซ็น A4 ตรงตามบทบาทจริงของผู้อนุมัติ
 - **`v1.2.1 (2026-12-26)`**:
   - อัปเกรดระบบเซ็นชื่อด้วยลายมือเป็นโมดูล `assets/js/signature-pad.js` (ตรงมาตรฐานเดียวกับ `Personal Check v1.4.1`): `ResizeObserver` + exact inner-box mapping ไม่เยื้อง 100%, Quadratic Bézier + velocity/pressure width, ป้องกันเลื่อนจอบน iOS/Android, เส้นประไกด์ไลน์, ปุ่ม **↩️ ย้อนกลับทีละเส้น**, ปุ่ม **⛶ ขยายเซ็นเต็มจอ**, และ Auto-Trim & Center PNG Export ≤ 50 KB
   - ปรับ `assets/js/auth.js` ให้เปิดกรอบเซ็นลายเซ็นประจำตัวได้ทันทีไม่ต้องรอโหลดรูปลายเซ็นเก่า *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*

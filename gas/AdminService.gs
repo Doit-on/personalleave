@@ -204,6 +204,11 @@ function handleSaveEmployee(actor, payload) {
   var isDeleted = (payload.is_deleted === true || String(payload.is_deleted).toUpperCase() === 'TRUE') ? 'TRUE' : 'FALSE';
   var resetPassword = String(payload.reset_password || '').trim();
 
+  var approverId = normalizeEmpId(payload.approver_emp_id);
+  if (approverId && approverId === empId) {
+    return buildJsonOutput(false, 'ERR_VALIDATION', 'ไม่สามารถกำหนดให้พนักงานเป็นผู้อนุมัติของตนเองได้', null);
+  }
+
   withFastLock(function () {
     var patch = {
       username: username,
@@ -213,7 +218,7 @@ function handleSaveEmployee(actor, payload) {
       position: String(payload.position || '').trim(),
       role: role,
       is_admin: isAdmin,
-      approver_emp_id: normalizeEmpId(payload.approver_emp_id),
+      approver_emp_id: approverId,
       email: String(payload.email || '').trim(),
       status: status,
       is_deleted: isDeleted,
