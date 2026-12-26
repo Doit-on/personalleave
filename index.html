@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com; frame-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com;" />
   <meta name="theme-color" content="#3A36B6" id="metaThemeColor" />
   <title>ระบบแจ้งลาหยุดพนักงาน — สำนักพิมพ์ไทยวัฒนาพานิช &amp; พีดูเอ็ด</title>
-  <link rel="icon" type="image/png" href="assets/img/twp-logo.png?v=1.3.2" id="dynamicFavicon" />
-  <link rel="manifest" href="manifest.json?v=1.3.2" />
+  <link rel="icon" type="image/png" href="assets/img/twp-logo.png?v=1.3.3" id="dynamicFavicon" />
+  <link rel="manifest" href="manifest.json?v=1.3.3" />
 
   <!-- Whitelisted CDNs ONLY (Master Standard v2.2.6 Profile A) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
-  <link rel="stylesheet" href="assets/css/theme.css?v=1.3.2" />
-  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.3.2" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=1.3.3" />
+  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.3.3" />
 </head>
 <body>
   <div class="brand-top-stripe no-print" aria-hidden="true"></div>
@@ -100,12 +100,15 @@
         </button>
       </form>
 
-      <!-- Collapsible API Connection Setup (Zero Hardcoded Secrets) -->
-      <details id="apiConfigDetails" class="rounded-xl border border-[var(--outline-soft)] p-3 bg-[var(--sidebar)]">
-        <summary class="text-xs font-bold cursor-pointer select-none">ตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์ (Google Apps Script URL)</summary>
+      <!-- Collapsible API Connection Setup (Hidden from Staff; Admin Tab / Recovery Only) -->
+      <details id="apiConfigDetails" class="hidden rounded-xl border border-[var(--outline-soft)] p-3 bg-[var(--sidebar)]">
+        <summary class="text-xs font-bold cursor-pointer select-none">ตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์ (สำหรับผู้ดูแลระบบ)</summary>
         <div class="mt-2.5 space-y-2">
           <input type="text" id="gasApiUrlInput" class="twp-input text-xs font-mono-num" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Google Apps Script Web App URL" />
-          <button type="button" id="saveApiUrlBtn" class="twp-btn-secondary w-full !text-xs">บันทึกและทดสอบการเชื่อมต่อ</button>
+          <div class="flex gap-2">
+            <button type="button" id="saveApiUrlBtn" class="twp-btn-secondary flex-1 !text-xs">บันทึกและทดสอบ</button>
+            <button type="button" id="resetApiUrlBtn" class="twp-btn-secondary !px-3 !text-xs">ใช้ค่าหลัก</button>
+          </div>
         </div>
       </details>
 
@@ -118,7 +121,7 @@
           <button type="button" data-open-pdpa class="underline font-semibold !min-h-[44px] px-1" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">
             🔒 มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA)
           </button>
-          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.3.2 (2026-12-26)</span>
+          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.3.3 (2026-12-26)</span>
         </div>
       </div>
     </div>
@@ -191,7 +194,7 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-[var(--muted)] px-1">
           <button type="button" data-open-pdpa class="underline !min-h-[44px]" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">🔒 PDPA</button>
-          <span class="font-mono-num" data-app-version>v1.3.2 (2026-12-26)</span>
+          <span class="font-mono-num" data-app-version>v1.3.3 (2026-12-26)</span>
         </div>
       </div>
     </aside>
@@ -254,22 +257,22 @@
   <div id="a4PrintRoot"></div>
 
   <!-- Modular Classic Scripts (Zero-Build: works on GitHub Pages, Netlify, Local) -->
-  <script src="assets/js/config.js?v=1.3.2"></script>
-  <script src="assets/js/signature-pad.js?v=1.3.2"></script>
-  <script src="assets/js/leave-calc.js?v=1.3.2"></script>
-  <script src="assets/js/api.js?v=1.3.2"></script>
-  <script src="assets/js/file-viewer.js?v=1.3.2"></script>
-  <script src="assets/js/auth.js?v=1.3.2"></script>
-  <script src="assets/js/employee-view.js?v=1.3.2"></script>
-  <script src="assets/js/dashboard-view.js?v=1.3.2"></script>
-  <script src="assets/js/hr-approval-view.js?v=1.3.2"></script>
-  <script src="assets/js/executive-report.js?v=1.3.2"></script>
-  <script src="assets/js/reports-view.js?v=1.3.2"></script>
-  <script src="assets/js/holiday-importer.js?v=1.3.2"></script>
-  <script src="assets/js/admin-schedule.js?v=1.3.2"></script>
-  <script src="assets/js/admin-overrides.js?v=1.3.2"></script>
-  <script src="assets/js/admin-view.js?v=1.3.2"></script>
-  <script src="assets/js/user-manual.js?v=1.3.2"></script>
-  <script src="assets/js/app.js?v=1.3.2"></script>
+  <script src="assets/js/config.js?v=1.3.3"></script>
+  <script src="assets/js/signature-pad.js?v=1.3.3"></script>
+  <script src="assets/js/leave-calc.js?v=1.3.3"></script>
+  <script src="assets/js/api.js?v=1.3.3"></script>
+  <script src="assets/js/file-viewer.js?v=1.3.3"></script>
+  <script src="assets/js/auth.js?v=1.3.3"></script>
+  <script src="assets/js/employee-view.js?v=1.3.3"></script>
+  <script src="assets/js/dashboard-view.js?v=1.3.3"></script>
+  <script src="assets/js/hr-approval-view.js?v=1.3.3"></script>
+  <script src="assets/js/executive-report.js?v=1.3.3"></script>
+  <script src="assets/js/reports-view.js?v=1.3.3"></script>
+  <script src="assets/js/holiday-importer.js?v=1.3.3"></script>
+  <script src="assets/js/admin-schedule.js?v=1.3.3"></script>
+  <script src="assets/js/admin-overrides.js?v=1.3.3"></script>
+  <script src="assets/js/admin-view.js?v=1.3.3"></script>
+  <script src="assets/js/user-manual.js?v=1.3.3"></script>
+  <script src="assets/js/app.js?v=1.3.3"></script>
 </body>
 </html>

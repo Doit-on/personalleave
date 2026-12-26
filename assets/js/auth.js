@@ -9,6 +9,15 @@
 
   var TWP = global.TWP || {};
   var loginMode = 'STAFF'; // STAFF | ADMIN
+  var healthFailed = false;
+
+  function syncApiConfigVisibility() {
+    var connBox = document.getElementById('apiConfigDetails');
+    if (!connBox) return;
+    var shouldShow = loginMode === 'ADMIN' || healthFailed;
+    connBox.classList.toggle('hidden', !shouldShow);
+    if (!shouldShow) connBox.open = false;
+  }
 
   function setLoginMode(mode) {
     loginMode = mode === 'ADMIN' ? 'ADMIN' : 'STAFF';
@@ -34,6 +43,7 @@
       pwInp.value = '';
     }
     showLoginError('');
+    syncApiConfigVisibility();
   }
 
   function getStoredUser() {
@@ -110,19 +120,25 @@
 
     var res = await TWP.Api.pingHealth();
     if (res.ok && res.data && res.data.status === 'healthy') {
+      healthFailed = false;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-sage';
       pill.textContent = '🟢 พร้อมทำงาน (' + (res.meta ? res.meta.appVersion : TWP.CONFIG.APP_VERSION) + ')';
       if (onlinePill && onlineText && res.data.onlineCount !== undefined) {
         onlineText.textContent = 'กำลังใช้งาน ' + TWP.fmtNum(res.data.onlineCount, 0) + ' คน';
         onlinePill.classList.remove('hidden');
       }
+      syncApiConfigVisibility();
     } else if (res.code === 'ERR_NO_API_URL') {
+      healthFailed = true;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-peach';
       pill.textContent = 'กรุณาวางลิงก์ GAS Web App URL ด้านล่างก่อนเข้าสู่ระบบ';
+      syncApiConfigVisibility();
       if (connBox) connBox.open = true;
     } else {
+      healthFailed = true;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-error';
       pill.textContent = '🔴 ' + (res.code || 'ERR_OFFLINE') + ' — ' + (res.message || 'เชื่อมต่อไม่ได้');
+      syncApiConfigVisibility();
       if (connBox) connBox.open = true;
     }
   }

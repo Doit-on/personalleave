@@ -367,12 +367,28 @@
     document.getElementById('saveApiUrlBtn').addEventListener('click', function () {
       var btn = document.getElementById('saveApiUrlBtn');
       TWP.withButtonLoading(btn, 'กำลังทดสอบการเชื่อมต่อ...', async function () {
-        var val = document.getElementById('gasApiUrlInput').value.trim();
-        TWP.Api.setApiUrl(val);
-        await TWP.Auth.runStartupHealthCheck();
-        TWP.toast('บันทึกและทดสอบการเชื่อมต่อเรียบร้อยแล้ว', 'success');
+        try {
+          var val = document.getElementById('gasApiUrlInput').value.trim();
+          TWP.Api.setApiUrl(val);
+          await TWP.Auth.runStartupHealthCheck();
+          TWP.toast('บันทึกและทดสอบการเชื่อมต่อเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          TWP.toast(err.message || 'รูปแบบลิงก์ไม่ถูกต้อง', 'error');
+        }
       });
     });
+    var resetApiBtn = document.getElementById('resetApiUrlBtn');
+    if (resetApiBtn) {
+      resetApiBtn.addEventListener('click', function () {
+        TWP.withButtonLoading(resetApiBtn, 'กำลังรีเซ็ต...', async function () {
+          var defUrl = TWP.Api.resetApiUrl();
+          var inp = document.getElementById('gasApiUrlInput');
+          if (inp) inp.value = defUrl;
+          await TWP.Auth.runStartupHealthCheck();
+          TWP.toast('รีเซ็ตกลับไปใช้เซิร์ฟเวอร์หลักเรียบร้อยแล้ว', 'success');
+        });
+      });
+    }
 
     document.getElementById('topbarCompanySwitcher').addEventListener('change', function (ev) {
       setCompanyFilter(ev.target.value);
