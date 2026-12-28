@@ -7,7 +7,7 @@
  */
 
 var TWP_CONFIG = {
-  APP_VERSION: 'v2.0.0',
+  APP_VERSION: 'v2.1.0',
   RELEASE_DATE: '2026-12-28',
   ENTITY_ID: 'ENT-TWP',
   TIMEZONE: 'Asia/Bangkok',

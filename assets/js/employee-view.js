@@ -8,7 +8,6 @@
   'use strict';
 
   var TWP = global.TWP || {};
-  var calState = { year: new Date().getFullYear(), month: new Date().getMonth(), scope: 'MY' };
   var formState = { editingRequestId: '', attachment: null, sigPad: null, showAllQuotas: false };
 
   function buildHolidayMap() {
@@ -184,21 +183,7 @@
           '</section>' +
 
           '<section class="xl:col-span-7 space-y-5">' +
-            '<div class="twp-card p-5">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
-                '<h3 class="text-base font-bold m-0">ปฏิทินการลา</h3>' +
-                '<div class="flex flex-wrap items-center gap-2">' +
-                  '<div class="inline-flex rounded-xl border border-[var(--outline)] overflow-hidden">' +
-                    '<button type="button" id="calScopeMy" class="px-3 text-xs font-semibold ' + (calState.scope === 'MY' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">ของฉัน</button>' +
-                    '<button type="button" id="calScopeDept" class="px-3 text-xs font-semibold ' + (calState.scope === 'DEPT' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">แผนกเดียวกัน</button>' +
-                  '</div>' +
-                  '<button type="button" id="calPrevBtn" class="twp-btn-secondary !px-2.5" aria-label="เดือนก่อนหน้า"><span class="material-symbols-outlined text-base">chevron_left</span></button>' +
-                  '<span id="calMonthTitle" class="text-sm font-bold min-w-[110px] text-center"></span>' +
-                  '<button type="button" id="calNextBtn" class="twp-btn-secondary !px-2.5" aria-label="เดือนถัดไป"><span class="material-symbols-outlined text-base">chevron_right</span></button>' +
-                '</div>' +
-              '</div>' +
-              '<div id="interactiveCalendarBox" class="overflow-x-auto"></div>' +
-            '</div>' +
+            '<div class="twp-card p-5" id="bentoCalendarHost"></div>' +
 
             '<div class="twp-card p-5">' +
               '<h3 class="text-base font-bold m-0 mb-3">ประวัติคำขอลาของฉัน (' + TWP.fmtNum(myReqs.length, 0) + ' รายการ)</h3>' +
@@ -312,59 +297,28 @@
   }
 
   function renderInteractiveCalendar() {
-    var box = document.getElementById('interactiveCalendarBox');
-    var titleEl = document.getElementById('calMonthTitle');
-    if (!box || !titleEl) return;
-
-    var thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-    titleEl.textContent = thaiMonths[calState.month] + ' ' + (calState.year + 543);
-
-    var st = TWP.App.state;
-    var user = st.user || {};
-    var satWorking = String((st.settings || {}).saturday_is_working || 'FALSE').toUpperCase() === 'TRUE';
-    var holidayMap = buildHolidayMap();
-    var today = TWP.todayIso();
-
-    var scopedReqs = (st.requests || []).filter(function (r) {
-      if (['REJECTED', 'CANCELLED'].indexOf(String(r.status).toUpperCase()) !== -1) return false;
-      if (calState.scope === 'MY') return String(r.emp_id) === String(user.emp_id);
-      return String(r.department) === String(user.department);
+    if (!TWP.Calendar) return;
+    TWP.Calendar.render({
+      containerId: 'bentoCalendarHost',
+      onPickDate: function (edge, iso) {
+        var sEl = document.getElementById('lvStartDate');
+        var eEl = document.getElementById('lvEndDate');
+        var mEl = document.getElementById('lvDurationMode');
+        if (!sEl || !eEl) return;
+        if (edge === 'START') {
+          sEl.value = iso;
+          if (!eEl.value || eEl.value < iso || (mEl && mEl.value !== 'FULL')) eEl.value = iso;
+        } else {
+          if (sEl.value && iso < sEl.value) { eEl.value = sEl.value; sEl.value = iso; }
+          else { eEl.value = iso; if (!sEl.value) sEl.value = iso; }
+          if (mEl && eEl.value !== sEl.value) mEl.value = 'FULL';
+        }
+        TWP.Api.setFormDirty(true);
+        recalcFormPreview();
+        renderInteractiveCalendar();
+        TWP.toast('เลือกวันที่ ' + TWP.fmtThaiDate(iso) + ' ลงในแบบฟอร์มลาแล้ว', 'success');
+      }
     });
-
-    var firstDay = new Date(calState.year, calState.month, 1).getDay();
-    var daysInMonth = new Date(calState.year, calState.month + 1, 0).getDate();
-    var headers = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(function (d, idx) {
-      return '<div class="text-center text-xs font-bold py-1 ' + (idx === 0 || idx === 6 ? 'text-red-600' : 'text-[var(--muted)]') + '">' + d + '</div>';
-    }).join('');
-
-    var cells = '';
-    for (var b = 0; b < firstDay; b++) cells += '<div class="cal-cell cal-off opacity-40"></div>';
-
-    for (var day = 1; day <= daysInMonth; day++) {
-      var iso = calState.year + '-' + ('0' + (calState.month + 1)).slice(-2) + '-' + ('0' + day).slice(-2);
-      var dow = new Date(calState.year, calState.month, day).getDay();
-      var holName = holidayMap[iso] || '';
-      var isFriOff = TWP.Calc.isMonThuFridayOff(iso, st.settings);
-      var isOff = dow === 0 || (!satWorking && dow === 6) || isFriOff || Boolean(holName);
-      var dayReqs = scopedReqs.filter(function (r) { return iso >= r.start_date && iso <= r.end_date; });
-
-      var badges = '';
-      if (holName) badges += '<div class="text-[10px] px-1 rounded bg-red-100 text-red-800 truncate" title="' + TWP.escHtml(holName) + '">หยุด: ' + TWP.escHtml(holName) + '</div>';
-      else if (isFriOff) badges += '<div class="text-[10px] px-1 rounded pill-butter truncate" title="วันศุกร์หยุดตามรอบทำงาน จันทร์–พฤหัสบดี">หยุดศุกร์ (จ.–พฤ.)</div>';
-
-      dayReqs.slice(0, 2).forEach(function (r) {
-        var shortName = calState.scope === 'MY' ? r.leave_type_name : (String(r.emp_name).split(' ')[0] + ' (' + r.leave_type_name + ')');
-        badges += '<div class="text-[10px] px-1 rounded mt-0.5 truncate ' + (r.status === 'APPROVED' ? 'pill-sage' : 'pill-butter') + '" title="' + TWP.escHtml(r.emp_name + ' - ' + r.leave_type_name) + '">' + TWP.escHtml(shortName) + '</div>';
-      });
-      if (dayReqs.length > 2) badges += '<div class="text-[10px] text-[var(--muted)]">+' + (dayReqs.length - 2) + ' รายการ</div>';
-
-      cells += '<div class="cal-cell ' + (isOff ? 'cal-off' : '') + (iso === today ? ' cal-today' : '') + '">' +
-        '<div class="font-mono-num text-xs font-bold mb-0.5 ' + (dow === 0 ? 'text-red-600' : '') + '">' + day + '</div>' +
-        badges +
-      '</div>';
-    }
-
-    box.innerHTML = '<div class="cal-grid">' + headers + cells + '</div>';
   }
 
   function bindEmployeeEvents() {
@@ -377,7 +331,7 @@
     ['lvDurationMode', 'lvStartDate', 'lvEndDate', 'lvHoursCount'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', onFormInputChange);
     });
-    function onFormInputChange() { TWP.Api.setFormDirty(true); recalcFormPreview(); }
+    function onFormInputChange() { TWP.Api.setFormDirty(true); recalcFormPreview(); renderInteractiveCalendar(); }
 
     ['lvStartTime', 'lvEndTime'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', function () {
@@ -412,10 +366,6 @@
     });
 
     document.getElementById('leaveRequestForm').addEventListener('submit', handleLeaveFormSubmit);
-    document.getElementById('calScopeMy').addEventListener('click', function () { calState.scope = 'MY'; renderEmployeeView(document.getElementById('mainViewContainer')); });
-    document.getElementById('calScopeDept').addEventListener('click', function () { calState.scope = 'DEPT'; renderEmployeeView(document.getElementById('mainViewContainer')); });
-    document.getElementById('calPrevBtn').addEventListener('click', function () { calState.month--; if (calState.month < 0) { calState.month = 11; calState.year--; } renderInteractiveCalendar(); });
-    document.getElementById('calNextBtn').addEventListener('click', function () { calState.month++; if (calState.month > 11) { calState.month = 0; calState.year++; } renderInteractiveCalendar(); });
 
     document.querySelectorAll('[data-edit-req]').forEach(function (btn) { btn.addEventListener('click', function () { loadRequestIntoForm(btn.getAttribute('data-edit-req')); }); });
     document.querySelectorAll('[data-cancel-req]').forEach(function (btn) { btn.addEventListener('click', function () { cancelMyRequest(btn.getAttribute('data-cancel-req'), btn); }); });

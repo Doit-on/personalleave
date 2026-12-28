@@ -624,26 +624,91 @@ input[type="email"] {
   }
 }
 
-/* Calendar Grid */
-.cal-grid {
+/* High-Contrast Bento Calendar Grid (bento-grid-ui) */
+.cal-bento-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 6px;
 }
-.cal-cell {
-  min-height: 78px;
-  border-radius: 10px;
-  border: 1px solid var(--outline-soft);
-  padding: 5px;
-  background: var(--card);
-  font-size: 0.8rem;
+.cal-bento-pad {
+  min-height: 76px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sidebar) 45%, transparent);
 }
-.cal-cell.cal-off {
-  background: color-mix(in srgb, var(--sidebar) 78%, transparent);
-  opacity: 0.82;
+.cal-bento-tile {
+  min-height: 76px;
+  border: none;
+  border-radius: 16px;
+  padding: 7px 6px;
+  background: var(--sidebar);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
-.cal-cell.cal-today {
-  border: 2px solid var(--primary);
+.cal-bento-tile:hover {
+  transform: translateY(-1px);
+  background: var(--brand-accent-soft);
+}
+.cal-bento-tile.cal-bento-off {
+  background: color-mix(in srgb, var(--sidebar) 55%, transparent);
+  opacity: 0.72;
+}
+.cal-bento-tile.cal-bento-hol {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+.cal-bento-tile.cal-bento-frioff {
+  background: var(--butter-bg);
+  color: var(--butter-fg);
+}
+.cal-bento-tile.cal-bento-range {
+  background: var(--brand-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+.cal-bento-tile.cal-bento-today {
+  background: var(--bento-dark-bg);
+  color: var(--bento-dark-fg);
+}
+.cal-bento-tile.cal-bento-today:hover {
+  background: var(--bento-dark-bg);
+  opacity: 0.94;
+}
+.cal-bento-tile.cal-bento-selected {
+  box-shadow: 0 0 0 2.5px var(--primary);
+}
+.cal-bento-tag {
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-tag-hol { background: rgba(255, 255, 255, 0.65); color: var(--error-fg); }
+.cal-tag-fri { background: rgba(255, 255, 255, 0.65); color: var(--butter-fg); }
+.cal-tag-ok { background: var(--sage-bg); color: var(--sage-fg); }
+.cal-tag-wait { background: var(--butter-bg); color: var(--butter-fg); }
+.cal-bento-more { font-size: 10px; font-weight: 700; opacity: 0.78; padding-left: 3px; }
+.cal-bento-dot { width: 6px; height: 6px; border-radius: 9999px; display: inline-block; }
+.cal-bento-dot.dot-ok { background: #16A34A; }
+.cal-bento-dot.dot-wait { background: #D97706; }
+
+@media (max-width: 640px) {
+  .cal-bento-grid { gap: 4px; }
+  .cal-bento-pad,
+  .cal-bento-tile {
+    min-height: 52px;
+    border-radius: 12px;
+    padding: 5px 4px;
+  }
 }
 
 /* Modal Backdrop */

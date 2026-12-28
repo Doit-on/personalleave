@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v2.0.0 (2026-12-28)`
+- **Current Version:** `v2.1.0 (2026-12-28)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -23,10 +23,10 @@
 
 ## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
 
-- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v2.0.0`)
+- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v2.1.0`)
 - **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
 - **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
-- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1–v2.0.0` are Frontend-only UI/Security upgrades — zero GAS redeploy required)*
+- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1–v2.1.0` are Frontend-only UI/Security upgrades — zero GAS redeploy required)*
 - **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
 - **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
 
@@ -35,6 +35,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v2.1.0 (2026-12-28)`**:
+  - แยกโมดูลปฏิทินใหม่ **`assets/js/leave-calendar.js`** ตามสกิล `bento-grid-ui` (ลดขนาด `employee-view.js` ลงเหลือ ~445 บรรทัด): ปฏิทินไทล์ Bento โค้งมนไร้กรอบแยกสีชัด (วันนี้สีเข้มประจำบริษัท, ช่วงที่เลือกในฟอร์ม, วันหยุดบริษัท, วันศุกร์หยุดรอบ จ.–พฤ.), แถบสรุปสถิติประจำเดือน, ปุ่ม **[วันนี้]**, สลับมุมมอง *ของฉัน / แผนก / ทั้งบริษัท*, และ **การ์ดสรุปรายวันใต้ปฏิทิน** ที่กดดูรายชื่อคนลาและจิ้มตั้งวันเริ่ม–สิ้นสุดลาลงฟอร์มได้ทันที *(Frontend-only — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v2.0.0 (2026-12-28)`**:
   - ปรับโฉม UI ทั้งแอปเป็นสไตล์ **Bento Grid UI (High-Contrast Flat Widgets)** ตามสกิล `bento-grid-ui`: พื้นหลัง Bento Canvas (`#DFE3EE` ทวพ / `#E2E1DC` พีดูเอ็ด) + การ์ดสีเข้มประจำแบรนด์ (`#1C1A6B` Royal Indigo / `#121210` Obsidian + `#FFD200` TWPnex Gold) + การ์ดขาวมุมโค้ง 28px ไร้เงา ไร้เส้นขอบ + ปุ่มทรงแคปซูล Pill + ลบจุดกระพริบ idle pulse (`assets/css/theme.css`, `index.html`, `assets/js/auth.js`)
   - ยกระดับหน้าพนักงาน (`assets/js/employee-view.js`, `assets/js/config.js`) ด้วย **Bento Hero Card สรุปวันลาหลัก + วงแหวน SVG Progress Ring** (`TWP.svgRingHtml`) + ปุ่มกางสิทธิ์ลาอื่น (`+ สิทธิ์อื่น`) และปรับหน้าภาพรวม (`assets/js/dashboard-view.js`) เป็น **4-Column Bento Grid** เต็มรูปแบบ *(Frontend-only — ไม่ต้อง Deploy GAS ใหม่)*
