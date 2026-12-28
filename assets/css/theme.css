@@ -1,30 +1,36 @@
 /* ============================================================================
- * TWP & Pedoed Employee Leave System — Dynamic Logo-Matched Theme (Light/Dark)
+ * TWP & Pedoed Employee Leave System — Bento Grid Dual-Company Theme (v2.0.0)
+ * High-Contrast Flat Widgets (bento-grid-ui) | Zero Diffuse Shadows | 28px Radii
  * Companies:
- *   [data-company="TWP"]    -> Royal Indigo Blue (ทวพ Logo #3A36B6)
- *   [data-company="PEEDOO"] -> Charcoal & Golden Yellow (TWPnex Logo #1C1B18 / #FFD200)
- * Standard: Antigravity Master Standard v2.2.6 | Typography: Sarabun + Source Code Pro
+ *   [data-company="TWP"]    -> Royal Indigo Dark Cards (#1C1A6B) + White Cards on #DFE3EE
+ *   [data-company="PEEDOO"] -> Obsidian Black Cards (#121210) + Gold #FFD200 + White on #E2E1DC
+ * Standard: Antigravity Master Standard v2.2.7 | Typography: Sarabun + Source Code Pro
  * ============================================================================ */
 
 :root,
 [data-company="TWP"] {
-  --surface: #F6F7FC;
+  --surface: #DFE3EE;
   --card: #FFFFFF;
-  --sidebar: #ECEFFA;
-  --outline: #C3C7E0;
-  --outline-soft: #E0E3F3;
-  --text: #1B1D3B;
-  --muted: #52577A;
+  --sidebar: #EFF1F8;
+  --outline: #C3C8DC;
+  --outline-soft: #E5E8F2;
+  --text: #161830;
+  --muted: #525775;
 
   --primary: #3A36B6;
-  --primary-hover: #2E2A96;
+  --primary-hover: #2C2894;
   --primary-fg: #FFFFFF;
   --brand-accent: #5C58D6;
-  --brand-accent-soft: #E6E7FA;
-  --brand-stripe: linear-gradient(90deg, #2E2A96 0%, #3A36B6 55%, #6662E3 100%);
+  --brand-accent-soft: #E7E9FA;
+  --brand-stripe: #3A36B6;
+
+  --bento-dark-bg: #1C1A6B;
+  --bento-dark-fg: #FFFFFF;
+  --bento-dark-muted: #C4C7F2;
+  --bento-dark-accent: #A5B4FC;
 
   --sage-bg: #D9F6E8;
-  --sage-fg: #14402C;
+  --sage-fg: #113D29;
   --peach-bg: #FFEBE5;
   --peach-fg: #542312;
   --butter-bg: #FFF1D6;
@@ -36,20 +42,25 @@
 
 .dark,
 .dark[data-company="TWP"] {
-  --surface: #11121E;
-  --card: #1A1C2E;
-  --sidebar: #151726;
-  --outline: #35385A;
-  --outline-soft: #282B47;
+  --surface: #0D0E16;
+  --card: #181A27;
+  --sidebar: #121420;
+  --outline: #323654;
+  --outline-soft: #252840;
   --text: #F2F3FB;
-  --muted: #B1B5D1;
+  --muted: #AEB2CE;
 
-  --primary: #6360E8;
-  --primary-hover: #7774F2;
+  --primary: #6663EE;
+  --primary-hover: #7A77F5;
   --primary-fg: #FFFFFF;
   --brand-accent: #8D8AF5;
-  --brand-accent-soft: #26294A;
-  --brand-stripe: linear-gradient(90deg, #4B48C9 0%, #6360E8 60%, #8D8AF5 100%);
+  --brand-accent-soft: #24274A;
+  --brand-stripe: #6663EE;
+
+  --bento-dark-bg: #2D2A9E;
+  --bento-dark-fg: #FFFFFF;
+  --bento-dark-muted: #D2D5FC;
+  --bento-dark-accent: #C7D2FE;
 
   --sage-bg: #173828;
   --sage-fg: #C5F5DC;
@@ -62,22 +73,27 @@
   --error-border: #F87171;
 }
 
-/* Pedoed Co.,Ltd. (TWPnex) — Charcoal Black & Golden Yellow */
+/* Pedoed Co.,Ltd. (TWPnex) — High-Contrast Obsidian Black & Golden Yellow Bento */
 [data-company="PEEDOO"] {
-  --surface: #FFFDF7;
+  --surface: #E2E1DC;
   --card: #FFFFFF;
-  --sidebar: #FAF4E1;
-  --outline: #D9CFAF;
-  --outline-soft: #EFE7CE;
-  --text: #1B1A17;
-  --muted: #5E594C;
+  --sidebar: #F2F0E8;
+  --outline: #CFC9B8;
+  --outline-soft: #E9E5D8;
+  --text: #151412;
+  --muted: #5A564A;
 
-  --primary: #1D1C19;
-  --primary-hover: #33312B;
+  --primary: #141412;
+  --primary-hover: #2C2B27;
   --primary-fg: #FFD200;
   --brand-accent: #FFD200;
-  --brand-accent-soft: #FFF5C2;
-  --brand-stripe: linear-gradient(90deg, #1D1C19 0%, #1D1C19 52%, #FFD200 52%, #FFD200 100%);
+  --brand-accent-soft: #FFF4BD;
+  --brand-stripe: #FFD200;
+
+  --bento-dark-bg: #121210;
+  --bento-dark-fg: #FFFFFF;
+  --bento-dark-muted: #C8C4B6;
+  --bento-dark-accent: #FFD200;
 
   --sage-bg: #DCF6E7;
   --sage-fg: #153D29;
@@ -91,20 +107,25 @@
 }
 
 .dark[data-company="PEEDOO"] {
-  --surface: #141310;
-  --card: #1F1D18;
-  --sidebar: #1A1813;
-  --outline: #403B2E;
-  --outline-soft: #302C22;
+  --surface: #0D0C0A;
+  --card: #1A1915;
+  --sidebar: #141310;
+  --outline: #3C382D;
+  --outline-soft: #2B2820;
   --text: #F7F4EC;
   --muted: #C2BBA8;
 
   --primary: #FFD200;
   --primary-hover: #FFE047;
-  --primary-fg: #171612;
+  --primary-fg: #141310;
   --brand-accent: #FFD200;
-  --brand-accent-soft: #383116;
-  --brand-stripe: linear-gradient(90deg, #FFD200 0%, #E5BC00 65%, #5C4E14 100%);
+  --brand-accent-soft: #363015;
+  --brand-stripe: #FFD200;
+
+  --bento-dark-bg: #FFD200;
+  --bento-dark-fg: #141310;
+  --bento-dark-muted: #4A4010;
+  --bento-dark-accent: #141310;
 
   --sage-bg: #1A3A29;
   --sage-fg: #C5F5DC;
@@ -178,19 +199,14 @@ body {
   .twp-reveal { animation: none; }
 }
 
-/* Live presence pulse indicator */
-@keyframes livePulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-  50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-}
+/* Live presence static crisp dot (Functional Motion Only — zero idle pulsing) */
 .live-dot {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: #10B981;
+  background: #22C55E;
   display: inline-block;
   flex-shrink: 0;
-  animation: livePulse 2s infinite;
 }
 
 /* Desktop Collapsible Sidebar */
@@ -225,25 +241,75 @@ body {
   }
 }
 
-/* Surfaces & Cards */
+/* Bento Grid High-Contrast Flat Surfaces (Zero Shadows, Zero Borders, 28px Radii) */
 .twp-card {
   background: var(--card);
-  border: 1px solid var(--outline-soft);
-  border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(24, 24, 36, 0.045);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  border: none;
+  border-radius: 26px;
+  box-shadow: none;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.bento-card {
+  background: var(--card);
+  color: var(--text);
+  border: none;
+  border-radius: 28px;
+  padding: 20px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+.bento-card-dark {
+  background: var(--bento-dark-bg);
+  color: var(--bento-dark-fg);
+}
+.bento-card-dark .bento-muted {
+  color: var(--bento-dark-muted);
+}
+.bento-card-dark .bento-accent {
+  color: var(--bento-dark-accent);
+}
+.bento-card-tint {
+  background: var(--brand-accent-soft);
+  color: var(--text);
+}
+.bento-pill {
+  border-radius: 9999px;
+  flex-direction: row;
+  align-items: center;
+  padding: 14px 20px;
+}
+.bento-span-2 { grid-column: span 2; }
+.bento-span-3 { grid-column: span 3; }
+.bento-span-4 { grid-column: span 4; }
+@media (max-width: 1024px) {
+  .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento-span-3, .bento-span-4 { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .bento-grid { grid-template-columns: 1fr; gap: 12px; }
+  .bento-span-2, .bento-span-3, .bento-span-4 { grid-column: span 1; }
+  .bento-card, .twp-card { border-radius: 22px; }
 }
 
 .twp-sidebar {
-  background: var(--sidebar);
-  border-right: 1px solid var(--outline-soft);
+  background: var(--card);
+  border-right: none;
   transition: background-color 0.22s ease;
 }
 
 .twp-topbar {
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--outline-soft);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: none;
 }
 
 /* Accessible Touch Targets (>= 44px) */
@@ -295,20 +361,21 @@ input[type="email"] {
 
 .twp-input {
   width: 100%;
-  background: var(--card);
+  background: var(--sidebar);
   color: var(--text);
-  border: 1px solid var(--outline);
-  border-radius: 10px;
-  padding: 0.55rem 0.85rem;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  padding: 0.55rem 0.9rem;
   font-family: inherit;
   font-size: 0.96rem;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
 .twp-input:focus {
   outline: none;
+  background: var(--card);
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 .twp-btn-primary {
@@ -318,15 +385,15 @@ input[type="email"] {
   gap: 0.45rem;
   background: var(--primary);
   color: var(--primary-fg);
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0.55rem 1.15rem;
+  border: none;
+  border-radius: 9999px;
+  padding: 0.55rem 1.35rem;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s, transform 0.08s;
 }
 .twp-btn-primary:hover { background: var(--primary-hover); }
-.twp-btn-primary:active { transform: scale(0.99); }
+.twp-btn-primary:active { transform: scale(0.98); }
 .twp-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .twp-btn-secondary {
@@ -334,16 +401,16 @@ input[type="email"] {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  background: var(--card);
+  background: var(--sidebar);
   color: var(--text);
-  border: 1px solid var(--outline);
-  border-radius: 10px;
-  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 9999px;
+  padding: 0.5rem 1.15rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s;
 }
-.twp-btn-secondary:hover { background: var(--sidebar); }
+.twp-btn-secondary:hover { background: var(--brand-accent-soft); }
 
 .twp-btn-danger {
   display: inline-flex;
@@ -352,29 +419,28 @@ input[type="email"] {
   gap: 0.4rem;
   background: var(--error-bg);
   color: var(--error-fg);
-  border: 1px solid var(--error-border);
-  border-radius: 10px;
-  padding: 0.5rem 0.95rem;
+  border: none;
+  border-radius: 9999px;
+  padding: 0.5rem 1.05rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 /* Company Theme Switcher Chips */
 .company-chip {
-  border: 1.5px solid var(--outline-soft);
-  background: var(--card);
+  border: none;
+  background: var(--sidebar);
   color: var(--text);
-  border-radius: 12px;
-  padding: 0.45rem 0.7rem;
-  font-size: 0.78rem;
+  border-radius: 9999px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.16s ease;
 }
 .company-chip.active {
-  border-color: var(--primary);
-  background: var(--brand-accent-soft);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 16%, transparent);
+  background: var(--bento-dark-bg);
+  color: var(--bento-dark-fg);
 }
 
 /* Mon-Thu Month Selector Grid */
@@ -401,9 +467,9 @@ input[type="email"] {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
+  padding: 0.65rem 1rem;
+  border-radius: 9999px;
+  border: none;
   background: transparent;
   color: var(--text);
   font-weight: 600;
@@ -411,10 +477,10 @@ input[type="email"] {
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.nav-item:hover { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.nav-item:hover { background: var(--sidebar); }
 .nav-item.active {
-  background: var(--primary);
-  color: var(--primary-fg);
+  background: var(--bento-dark-bg);
+  color: var(--bento-dark-fg);
 }
 
 /* Semantic Status Pills */

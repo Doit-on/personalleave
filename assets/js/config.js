@@ -15,7 +15,7 @@
       nameTh: 'บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด',
       shortTh: 'สำนักพิมพ์ไทยวัฒนาพานิช',
       nameEn: 'Thai Watana Panich Press Co., Ltd.',
-      logoUrl: 'assets/img/twp-logo.png?v=1.3.3',
+      logoUrl: 'assets/img/twp-logo.png?v=2.0.0',
       themeColor: '#3A36B6',
       chartPrimary: '#3A36B6',
       chartSecondary: '#6662E3'
@@ -25,7 +25,7 @@
       nameTh: 'บริษัท พีดูเอ็ด จำกัด',
       shortTh: 'พีดูเอ็ด (TWPnex)',
       nameEn: 'Pedoed Co.,Ltd.',
-      logoUrl: 'assets/img/twpnex-logo.png?v=1.3.3',
+      logoUrl: 'assets/img/twpnex-logo.png?v=2.0.0',
       themeColor: '#1D1C19',
       chartPrimary: '#1D1C19',
       chartSecondary: '#E5B800'
@@ -38,8 +38,8 @@
     ENTITY_ID: 'ENT-TWP',
     DEFAULT_COMPANY: 'TWP',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec',
-    APP_VERSION: 'v1.3.3',
-    APP_UPDATED: '2026-12-26',
+    APP_VERSION: 'v2.0.0',
+    APP_UPDATED: '2026-12-28',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
       API_URL: 'twp_leave_gas_url',
@@ -224,6 +224,26 @@
       minimumFractionDigits: Number.isInteger(n) ? 0 : Math.min(dec, 2),
       maximumFractionDigits: dec
     });
+  };
+
+  /**
+   * Pure SVG Circular Progress Ring for Bento Grid micro-visuals (zero <canvas> overhead).
+   */
+  TWP.svgRingHtml = function (pct, strokeColor, sizePx) {
+    var s = Number(sizePx || 52);
+    var r = Math.round((s - 8) / 2);
+    var c = Math.round(2 * Math.PI * r * 10) / 10;
+    var clamped = Math.max(0, Math.min(100, Number(pct || 0)));
+    var offset = Math.round((c - (clamped / 100) * c) * 10) / 10;
+    var cx = s / 2;
+    return (
+      '<svg width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + ' ' + s + '" class="shrink-0" aria-hidden="true">' +
+        '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '" fill="none" stroke="var(--outline-soft)" stroke-width="5.5" />' +
+        '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '" fill="none" stroke="' + TWP.escHtml(strokeColor || 'var(--primary)') + '" stroke-width="5.5" stroke-linecap="round" ' +
+          'stroke-dasharray="' + c + '" stroke-dashoffset="' + offset + '" transform="rotate(-90 ' + cx + ' ' + cx + ')" />' +
+        '<text x="' + cx + '" y="' + (cx + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" class="font-mono-num">' + Math.round(clamped) + '%</text>' +
+      '</svg>'
+    );
   };
 
   TWP.fmtThaiDate = function (isoStr) {

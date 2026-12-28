@@ -30,8 +30,8 @@
     var pwInp = document.getElementById('loginPassword');
 
     if (tabStaff && tabAdmin) {
-      tabStaff.className = 'rounded-lg text-xs font-bold ' + (!isAdmin ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'text-[var(--text)]');
-      tabAdmin.className = 'rounded-lg text-xs font-bold ' + (isAdmin ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'text-[var(--text)]');
+      tabStaff.className = 'rounded-full text-xs font-bold ' + (!isAdmin ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'text-[var(--text)]');
+      tabAdmin.className = 'rounded-full text-xs font-bold ' + (isAdmin ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : 'text-[var(--text)]');
       tabStaff.setAttribute('aria-selected', String(!isAdmin));
       tabAdmin.setAttribute('aria-selected', String(isAdmin));
     }

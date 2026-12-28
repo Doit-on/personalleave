@@ -7,8 +7,8 @@
  */
 
 var TWP_CONFIG = {
-  APP_VERSION: 'v1.3.3',
-  RELEASE_DATE: '2026-12-26',
+  APP_VERSION: 'v2.0.0',
+  RELEASE_DATE: '2026-12-28',
   ENTITY_ID: 'ENT-TWP',
   TIMEZONE: 'Asia/Bangkok',
   SESSION_TTL_SEC: 36000, // 10 hours

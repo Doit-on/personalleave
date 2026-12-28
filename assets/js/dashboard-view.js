@@ -48,59 +48,87 @@
     var scopeLabel = compFilter === 'ALL'
       ? 'รวมทั้ง 2 บริษัท (ไทยวัฒนาพานิช + พีดูเอ็ด)'
       : TWP.getCompanyMeta(compFilter).nameTh;
+    var approvedPct = reqs.length > 0 ? Math.round((approvedList.length / reqs.length) * 100) : 0;
 
     container.innerHTML =
-      '<div class="space-y-5 twp-reveal">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div><h2 class="text-xl font-bold m-0">ภาพรวมและสถิติการลา</h2>' +
-          '<p class="text-xs text-[var(--muted)] m-0">' + TWP.escHtml(scopeLabel) + ' • ปี พ.ศ. ' + (Number(st.year || 2026) + 543) + '</p></div>' +
-          '<div class="inline-flex rounded-xl border border-[var(--outline)] overflow-hidden">' +
-            '<button type="button" id="dashChartDeptBtn" class="px-3 text-xs font-semibold ' + (chartMode === 'DEPT' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">ตามแผนก</button>' +
-            '<button type="button" id="dashChartTypeBtn" class="px-3 text-xs font-semibold ' + (chartMode === 'TYPE' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">ตามประเภทลา</button>' +
-            (compFilter === 'ALL' ? '<button type="button" id="dashChartCompBtn" class="px-3 text-xs font-semibold ' + (chartMode === 'COMPANY' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">เทียบ 2 บริษัท</button>' : '') +
+      '<div class="space-y-4 twp-reveal">' +
+        '<div class="bento-card bento-pill flex-wrap justify-between gap-3">' +
+          '<div>' +
+            '<h2 class="text-xl font-bold m-0">ภาพรวมและสถิติการลา</h2>' +
+            '<p class="text-xs text-[var(--muted)] m-0">' + TWP.escHtml(scopeLabel) + ' • ปี พ.ศ. ' + (Number(st.year || 2026) + 543) + '</p>' +
+          '</div>' +
+          '<div class="inline-flex rounded-full p-1 bg-[var(--sidebar)] gap-1">' +
+            '<button type="button" id="dashChartDeptBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold ' + (chartMode === 'DEPT' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">ตามแผนก</button>' +
+            '<button type="button" id="dashChartTypeBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold ' + (chartMode === 'TYPE' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">ตามประเภทลา</button>' +
+            (compFilter === 'ALL' ? '<button type="button" id="dashChartCompBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold ' + (chartMode === 'COMPANY' ? 'bg-[var(--primary)] text-[var(--primary-fg)]' : '') + '">เทียบ 2 บริษัท</button>' : '') +
           '</div>' +
         '</div>' +
 
-        '<!-- Prominent Live System Usage Banner -->' +
-        '<button type="button" id="dashPresenceCardBtn" class="w-full text-left twp-card p-4 flex flex-wrap items-center justify-between gap-3 hover:border-[var(--primary)]">' +
-          '<div class="flex items-center gap-3">' +
-            '<div class="w-11 h-11 rounded-xl pill-sage flex items-center justify-center shrink-0">' +
-              '<span class="live-dot"></span>' +
+        '<!-- High-Contrast 4-Column Bento Grid -->' +
+        '<div class="bento-grid">' +
+          '<div class="bento-card bento-card-dark bento-span-2 gap-4">' +
+            '<div class="flex items-start justify-between gap-3">' +
+              '<div>' +
+                '<div class="text-xs font-bold uppercase tracking-wider bento-accent">TOTAL APPROVED LEAVE • พ.ศ. ' + (Number(st.year || 2026) + 543) + '</div>' +
+                '<div class="flex items-baseline gap-2 mt-1">' +
+                  '<span class="text-4xl sm:text-5xl font-bold font-mono-num">' + TWP.fmtNum(totalApprovedDays) + '</span>' +
+                  '<span class="text-sm bento-muted">วันลาสะสมที่อนุมัติแล้ว</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.12)">' +
+                '<span class="material-symbols-outlined">summarize</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-3" style="border-top:1px solid rgba(255,255,255,0.14)">' +
+              '<span class="text-xs bento-muted">อนุมัติแล้ว <strong class="font-mono-num">' + TWP.fmtNum(approvedList.length, 0) + '</strong> จาก ' + TWP.fmtNum(reqs.length, 0) + ' ใบลา (' + approvedPct + '%)</span>' +
+              '<span class="px-3 py-1 rounded-full text-xs font-bold" style="background:rgba(255,255,255,0.14)">' + TWP.fmtThaiDate(today) + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<button type="button" id="dashPresenceCardBtn" class="bento-card bento-card-tint text-left gap-3 cursor-pointer">' +
+            '<div class="flex items-center justify-between w-full">' +
+              '<span class="text-xs font-bold text-[var(--muted)]">ผู้ใช้งานขณะนี้</span>' +
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold pill-sage"><span class="live-dot"></span>Live</span>' +
             '</div>' +
             '<div>' +
-              '<div class="text-xs text-[var(--muted)] font-semibold">จำนวนผู้เข้าใช้งานระบบขณะนี้ (Live Presence)</div>' +
-              '<div class="text-base sm:text-lg font-bold">ออนไลน์ <span class="font-mono-num" style="color:var(--primary)">' + TWP.fmtNum(p.onlineCount || 1, 0) + '</span> คน' +
-              ' <span class="text-xs font-normal text-[var(--muted)]">• เข้าใช้งานวันนี้ ' + TWP.fmtNum(p.todayActiveCount || p.onlineCount || 1, 0) + ' คน</span></div>' +
+              '<div class="text-3xl font-bold font-mono-num">' + TWP.fmtNum(p.onlineCount || 1, 0) + ' <span class="text-xs font-normal text-[var(--muted)]">คนออนไลน์</span></div>' +
+              '<div class="text-xs text-[var(--muted)] mt-0.5">วันนี้สะสม <strong class="font-mono-num">' + TWP.fmtNum(p.todayActiveCount || p.onlineCount || 1, 0) + '</strong> คน</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="flex flex-wrap items-center gap-2 text-xs font-semibold">' +
-            '<span class="px-2.5 py-1 rounded-full pill-brand">ทวพ: ' + TWP.fmtNum((p.byCompany && p.byCompany.TWP) || 0, 0) + ' คน</span>' +
-            '<span class="px-2.5 py-1 rounded-full pill-butter">พีดูเอ็ด: ' + TWP.fmtNum((p.byCompany && p.byCompany.PEEDOO) || 0, 0) + ' คน</span>' +
-            '<span class="text-[var(--muted)] underline">ดูรายละเอียด</span>' +
-          '</div>' +
-        '</button>' +
+            '<div class="flex flex-wrap gap-1.5 text-[11px] font-bold">' +
+              '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">ทวพ ' + TWP.fmtNum((p.byCompany && p.byCompany.TWP) || 0, 0) + '</span>' +
+              '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">พีดูเอ็ด ' + TWP.fmtNum((p.byCompany && p.byCompany.PEEDOO) || 0, 0) + '</span>' +
+            '</div>' +
+          '</button>' +
 
-        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+          '<div class="bento-card gap-3" style="background:var(--butter-bg);color:var(--butter-fg)">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-xs font-bold opacity-80">รายการรออนุมัติ</span>' +
+              '<span class="w-10 h-10 rounded-full bg-white/60 flex items-center justify-center"><span class="material-symbols-outlined">pending_actions</span></span>' +
+            '</div>' +
+            '<div class="text-4xl font-bold font-mono-num">' + TWP.fmtNum(pendingList.length, 0) + '</div>' +
+            '<div class="text-xs font-semibold opacity-80">ใบลาที่รอหัวหน้าพิจารณา</div>' +
+          '</div>' +
+
           kpiCard('พนักงานที่ลาวันนี้', TWP.fmtNum(onLeaveToday.length, 0), 'คน', 'pill-peach', 'today') +
-          kpiCard('รายการรออนุมัติ', TWP.fmtNum(pendingList.length, 0), 'รายการ', 'pill-butter', 'pending_actions') +
-          kpiCard('รายการที่อนุมัติแล้ว', TWP.fmtNum(approvedList.length, 0), 'รายการ', 'pill-sage', 'verified') +
-          kpiCard('วันลาสะสมรวม', TWP.fmtNum(totalApprovedDays), 'วัน', 'pill-brand', 'summarize') +
-        '</div>' +
+          kpiCard('อนุมัติแล้วทั้งหมด', TWP.fmtNum(approvedList.length, 0), 'รายการ', 'pill-sage', 'verified') +
 
-        '<div class="twp-card p-5">' +
-          '<h3 class="text-base font-bold m-0 mb-3">กราฟสถิติจำนวนวันลาที่อนุมัติ (' + (chartMode === 'DEPT' ? 'แยกตามแผนก' : (chartMode === 'TYPE' ? 'แยกตามประเภทการลา' : 'เปรียบเทียบ 2 บริษัท')) + ')</h3>' +
-          (approvedList.length === 0
-            ? '<div class="p-8 text-center rounded-xl bg-[var(--sidebar)] text-sm text-[var(--muted)]">ยังไม่มีข้อมูลวันลาที่อนุมัติสำหรับแสดงกราฟ</div>'
-            : '<div class="h-72"><canvas id="leaveSummaryChart"></canvas></div>') +
-        '</div>' +
+          '<div class="bento-card bento-span-2 gap-3">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<h3 class="text-base font-bold m-0">สถิติวันลาอนุมัติ (' + (chartMode === 'DEPT' ? 'แยกแผนก' : (chartMode === 'TYPE' ? 'แยกประเภท' : 'เทียบ 2 บริษัท')) + ')</h3>' +
+              '<span class="px-3 py-1 rounded-full text-xs font-bold bg-[var(--sidebar)] font-mono-num">' + TWP.fmtNum(totalApprovedDays) + ' วัน</span>' +
+            '</div>' +
+            (approvedList.length === 0
+              ? '<div class="p-8 text-center rounded-2xl bg-[var(--sidebar)] text-sm text-[var(--muted)]">ยังไม่มีข้อมูลวันลาที่อนุมัติสำหรับแสดงกราฟ</div>'
+              : '<div class="h-60"><canvas id="leaveSummaryChart"></canvas></div>') +
+          '</div>' +
 
-        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">' +
-          '<div class="twp-card p-5">' +
-            '<h3 class="text-base font-bold m-0 mb-3">พนักงานที่ลาวันนี้ (' + TWP.fmtThaiDate(today) + ')</h3>' +
+          '<div class="bento-card bento-span-2 gap-3">' +
+            '<div class="flex items-center justify-between"><h3 class="text-base font-bold m-0">พนักงานที่ลาวันนี้ (' + TWP.fmtThaiDate(today) + ')</h3><span class="px-2.5 py-0.5 rounded-full text-xs font-bold pill-peach font-mono-num">' + TWP.fmtNum(onLeaveToday.length, 0) + ' คน</span></div>' +
             renderBriefList(onLeaveToday, 'วันนี้ไม่มีพนักงานลาหยุด ปฏิบัติงานครบทีมครับ') +
           '</div>' +
-          '<div class="twp-card p-5">' +
-            '<h3 class="text-base font-bold m-0 mb-3">รายการที่กำลังจะถึงกำหนดลา (14 วันข้างหน้า)</h3>' +
+
+          '<div class="bento-card bento-span-2 gap-3">' +
+            '<div class="flex items-center justify-between"><h3 class="text-base font-bold m-0">กำลังจะถึงกำหนดลา (14 วันข้างหน้า)</h3><span class="px-2.5 py-0.5 rounded-full text-xs font-bold pill-brand font-mono-num">' + TWP.fmtNum(upcomingList.length, 0) + ' รายการ</span></div>' +
             renderBriefList(upcomingList, 'ยังไม่มีรายการลาที่กำลังจะถึงใน 14 วันข้างหน้า') +
           '</div>' +
         '</div>' +
@@ -127,14 +155,14 @@
 
   function kpiCard(title, value, unit, badgeClass, icon) {
     return (
-      '<div class="twp-card p-4 flex items-center justify-between gap-3">' +
-        '<div>' +
-          '<div class="text-xs text-[var(--muted)] font-semibold">' + TWP.escHtml(title) + '</div>' +
-          '<div class="text-2xl font-bold font-mono-num mt-1">' + TWP.escHtml(value) + ' <span class="text-xs font-normal text-[var(--muted)]">' + TWP.escHtml(unit) + '</span></div>' +
+      '<div class="bento-card gap-3">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="text-xs text-[var(--muted)] font-bold">' + TWP.escHtml(title) + '</span>' +
+          '<span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ' + badgeClass + '">' +
+            '<span class="material-symbols-outlined text-lg">' + icon + '</span>' +
+          '</span>' +
         '</div>' +
-        '<div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ' + badgeClass + '">' +
-          '<span class="material-symbols-outlined">' + icon + '</span>' +
-        '</div>' +
+        '<div class="text-3xl font-bold font-mono-num">' + TWP.escHtml(value) + ' <span class="text-xs font-normal text-[var(--muted)]">' + TWP.escHtml(unit) + '</span></div>' +
       '</div>'
     );
   }
@@ -188,8 +216,8 @@
           data: values,
           backgroundColor: activeComp.chartSecondary,
           borderColor: activeComp.chartPrimary,
-          borderWidth: 1.5,
-          borderRadius: 8
+          borderWidth: 0,
+          borderRadius: 14
         }]
       },
       options: {

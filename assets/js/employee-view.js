@@ -9,7 +9,7 @@
 
   var TWP = global.TWP || {};
   var calState = { year: new Date().getFullYear(), month: new Date().getMonth(), scope: 'MY' };
-  var formState = { editingRequestId: '', attachment: null, sigPad: null };
+  var formState = { editingRequestId: '', attachment: null, sigPad: null, showAllQuotas: false };
 
   function buildHolidayMap() {
     var map = {};
@@ -48,15 +48,24 @@
       return String(b.created_at || '').localeCompare(String(a.created_at || ''));
     });
 
-    var quotaCards = quotas.map(function (q) {
-      var pct = q.quota_days > 0 ? Math.min(100, Math.round((q.used_days / q.quota_days) * 100)) : 0;
+    var coreCodes = ['ANNUAL', 'PERSONAL', 'SICK'];
+    var coreQuotas = quotas.filter(function (q) { return coreCodes.indexOf(q.type_code) !== -1; });
+    var extraQuotas = quotas.filter(function (q) { return coreCodes.indexOf(q.type_code) === -1; });
+    if (!coreQuotas.length) { coreQuotas = quotas.slice(0, 3); extraQuotas = quotas.slice(3); }
+    var visibleQuotas = formState.showAllQuotas ? quotas : coreQuotas;
+    var coreRemTotal = coreQuotas.reduce(function (s, q) { return s + Number(q.remaining_days || 0); }, 0);
+
+    var quotaCards = visibleQuotas.map(function (q) {
+      var pct = q.quota_days > 0 ? Math.min(100, Math.round((q.remaining_days / q.quota_days) * 100)) : 0;
       return (
-        '<div class="twp-card p-3.5 flex flex-col justify-between">' +
-          '<div class="flex items-center justify-between gap-2 mb-1"><span class="text-sm font-bold truncate">' + TWP.escHtml(q.type_name_th) + '</span><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + TWP.escHtml(q.color_hex) + '"></span></div>' +
-          '<div class="flex items-baseline gap-1.5 my-1"><span class="text-2xl font-bold font-mono-num" style="color:var(--primary)">' + TWP.fmtNum(q.remaining_days) + '</span><span class="text-xs text-[var(--muted)]">/ ' + TWP.fmtNum(q.quota_days) + ' วัน</span></div>' +
-          '<div class="w-full h-1.5 rounded-full bg-[var(--outline-soft)] overflow-hidden mb-1.5"><div class="h-full rounded-full" style="width:' + pct + '%;background:' + TWP.escHtml(q.color_hex) + '"></div></div>' +
+        '<div class="bento-card gap-2">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div><div class="text-xs font-bold text-[var(--muted)]">' + TWP.escHtml(q.type_name_th) + '</div>' +
+            '<div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-bold font-mono-num">' + TWP.fmtNum(q.remaining_days) + '</span><span class="text-xs text-[var(--muted)]">/ ' + TWP.fmtNum(q.quota_days) + ' วัน</span></div></div>' +
+            TWP.svgRingHtml(pct, q.color_hex, 50) +
+          '</div>' +
           '<div class="text-[11px] text-[var(--muted)] flex justify-between"><span>ใช้ไป ' + TWP.fmtNum(q.used_days) + ' วัน</span>' +
-            (q.pending_days > 0 ? '<span class="font-semibold text-amber-700">รอ ' + TWP.fmtNum(q.pending_days) + ' วัน</span>' : '<span>พร้อมใช้</span>') + '</div>' +
+            (q.pending_days > 0 ? '<span class="px-2 py-0.5 rounded-full font-bold pill-butter">รอ ' + TWP.fmtNum(q.pending_days) + '</span>' : '<span>พร้อมใช้</span>') + '</div>' +
         '</div>'
       );
     }).join('');
@@ -88,17 +97,21 @@
             : ('สายอนุมัติ 1 ขั้นตอน: ส่งคำขอถึงผู้จัดการแผนก (' + (user.department || 'แผนกตนเอง') + ') หรือผู้ดูแลระบบ (Admin)'))));
 
     container.innerHTML =
-      '<div class="space-y-5 twp-reveal">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div>' +
-            '<h2 class="text-xl font-bold m-0">' + TWP.getThaiGreeting() + ' คุณ' + TWP.escHtml(user.username || user.full_name || '') + '</h2>' +
-            '<p class="text-xs text-[var(--muted)] m-0">' + TWP.escHtml(routingNote) + '</p>' +
+      '<div class="space-y-4 twp-reveal">' +
+        '<!-- Bento Grid Top Section: Dark Brand Hero + SVG Ring Quota Cards -->' +
+        '<div class="bento-grid">' +
+          '<div class="bento-card bento-card-dark bento-span-2 gap-3">' +
+            '<div class="flex flex-wrap items-start justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-xs font-bold bento-accent">' + TWP.getThaiGreeting() + ' คุณ' + TWP.escHtml(user.username || user.full_name || '') + '</div>' +
+                '<div class="flex items-baseline gap-2 mt-1"><span class="text-4xl font-bold font-mono-num">' + TWP.fmtNum(coreRemTotal) + '</span><span class="text-xs bento-muted">วันลาหลักคงเหลือ (พักร้อน/กิจ/ป่วย)</span></div>' +
+              '</div>' +
+              (extraQuotas.length ? '<button type="button" id="toggleAllQuotasBtn" class="px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer" style="background:rgba(255,255,255,0.16);color:inherit">' + (formState.showAllQuotas ? 'ซ่อนสิทธิ์อื่น' : '+ สิทธิ์อื่น (' + extraQuotas.length + ')') + '</button>' : '') +
+            '</div>' +
+            '<div class="text-xs bento-muted">' + TWP.escHtml(routingNote) + '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' + workModeBadge + formatMonThuBadge(cfgSet) + '</div>' +
           '</div>' +
-          '<div class="flex flex-wrap items-center gap-1.5">' + workModeBadge + formatMonThuBadge(cfgSet) + '</div>' +
-        '</div>' +
-
-        '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">' +
-          (quotaCards || '<div class="col-span-full twp-card p-6 text-center text-sm text-[var(--muted)]">ยังไม่มีข้อมูลโควตาประเภทการลา</div>') +
+          (quotaCards || '<div class="bento-card bento-span-2 text-center text-sm text-[var(--muted)]">ยังไม่มีข้อมูลโควตาประเภทการลา</div>') +
         '</div>' +
 
         '<div class="grid grid-cols-1 xl:grid-cols-12 gap-5">' +
@@ -392,6 +405,12 @@
       renderEmployeeView(document.getElementById('mainViewContainer'));
     });
 
+    var toggleQBtn = document.getElementById('toggleAllQuotasBtn');
+    if (toggleQBtn) toggleQBtn.addEventListener('click', function () {
+      formState.showAllQuotas = !formState.showAllQuotas;
+      renderEmployeeView(document.getElementById('mainViewContainer'));
+    });
+
     document.getElementById('leaveRequestForm').addEventListener('submit', handleLeaveFormSubmit);
     document.getElementById('calScopeMy').addEventListener('click', function () { calState.scope = 'MY'; renderEmployeeView(document.getElementById('mainViewContainer')); });
     document.getElementById('calScopeDept').addEventListener('click', function () { calState.scope = 'DEPT'; renderEmployeeView(document.getElementById('mainViewContainer')); });
@@ -425,49 +444,34 @@
     ev.preventDefault();
     var calc = recalcFormPreview();
     if (!calc.valid) { TWP.toast(calc.message, 'error'); return; }
-
     var btn = document.getElementById('lvSubmitBtn');
     var mode = document.getElementById('lvDurationMode').value;
     var useSaved = document.getElementById('useSavedSigChk');
     var sigData = (formState.sigPad && !formState.sigPad.isEmpty()) ? formState.sigPad.toPngDataUrl() : '';
-    if (!sigData && !(useSaved && useSaved.checked)) {
-      TWP.toast('กรุณาเซ็นลายเซ็นดิจิทัลก่อนส่งคำขอลาหยุด', 'warn');
-      return;
-    }
-
+    if (!sigData && !(useSaved && useSaved.checked)) { TWP.toast('กรุณาเซ็นลายเซ็นดิจิทัลก่อนส่งคำขอลาหยุด', 'warn'); return; }
     var payload = {
       request_id: formState.editingRequestId || undefined,
-      leave_type_code: document.getElementById('lvTypeSelect').value,
-      duration_mode: mode,
-      start_date: document.getElementById('lvStartDate').value,
-      end_date: document.getElementById('lvEndDate').value,
+      leave_type_code: document.getElementById('lvTypeSelect').value, duration_mode: mode,
+      start_date: document.getElementById('lvStartDate').value, end_date: document.getElementById('lvEndDate').value,
       start_time: mode === 'HOURS' ? document.getElementById('lvStartTime').value : '',
       end_time: mode === 'HOURS' ? document.getElementById('lvEndTime').value : '',
       hours_count: mode === 'HOURS' ? Number(document.getElementById('lvHoursCount').value || 0) : calc.hours,
-      reason: document.getElementById('lvReason').value.trim(),
-      attachment: formState.attachment,
-      signatureDataUrl: sigData
+      reason: document.getElementById('lvReason').value.trim(), attachment: formState.attachment, signatureDataUrl: sigData
     };
-
     var action = formState.editingRequestId ? 'updateLeave' : 'submitLeave';
     var reqId = TWP.Api.generateRequestId('LV');
     btn.disabled = true;
     btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">progress_activity</span><span>กำลังส่งข้อมูล...</span>';
-
     try {
       var res = await TWP.Api.callGas(action, payload, { requestId: reqId });
-      formState.editingRequestId = '';
-      formState.attachment = null;
-      TWP.Api.setFormDirty(false);
+      formState.editingRequestId = ''; formState.attachment = null; TWP.Api.setFormDirty(false);
       TWP.toast(res.message || 'บันทึกคำขอลาเรียบร้อยแล้ว', 'success');
       await TWP.App.refreshData(true);
     } catch (err) {
       if (err.code === 'ERR_NETWORK' || err.code === 'ERR_TIMEOUT') {
         TWP.Api.enqueueOfflineAction(action, payload, 'ใบลา ' + payload.start_date, reqId);
         TWP.Api.openSyncReminderPopup('fail');
-      } else {
-        TWP.toast((err.code ? '[' + err.code + '] ' : '') + (err.message || 'ส่งใบลาไม่สำเร็จ'), 'error');
-      }
+      } else { TWP.toast((err.code ? '[' + err.code + '] ' : '') + (err.message || 'ส่งใบลาไม่สำเร็จ'), 'error'); }
     } finally {
       btn.disabled = false;
       btn.innerHTML = '<span class="material-symbols-outlined text-lg">send</span><span>ส่งคำขอลาหยุด</span>';
@@ -481,9 +485,7 @@
         var res = await TWP.Api.callGas('cancelLeave', { request_id: reqId, mode: 'CANCEL' });
         TWP.toast(res.message || 'ดำเนินการเรียบร้อยแล้ว', 'success');
         await TWP.App.refreshData(true);
-      } catch (err) {
-        TWP.toast(err.message || 'ไม่สามารถยกเลิกได้', 'error');
-      }
+      } catch (err) { TWP.toast(err.message || 'ไม่สามารถยกเลิกได้', 'error'); }
     });
   }
 
