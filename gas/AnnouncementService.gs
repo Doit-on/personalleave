@@ -139,7 +139,7 @@ function handleSaveAnnouncement(actor, payload) {
   var nowIso = nowBangkokIso();
   var annId = String((payload && payload.ann_id) || '').trim() || ('ANN-' + todayBangkokIso().slice(0, 4) + '-' + String(Date.now()).slice(-6));
 
-  withFastLock(function () {
+  var savedRecord = withFastLock(function () {
     ensureAnnouncementTabs();
     var patch = {
       title: title,
@@ -160,9 +160,46 @@ function handleSaveAnnouncement(actor, payload) {
       appendRecord('Announcements', patch);
     }
     appendAuditLog(actor, 'SAVE_ANNOUNCEMENT', 'Announcements', annId, '[' + targetComp + '/' + priority + '] ' + title);
+    return Object.assign({ ann_id: annId, created_by: actor.fullName || actor.username || 'Admin', created_at: nowIso }, patch);
   });
 
-  return buildJsonOutput(true, 'OK', 'เผยแพร่ประกาศเรียบร้อยแล้ว', { ann_id: annId });
+  var sendEmail = payload && (payload.send_email === true || String(payload.send_email).toUpperCase() === 'TRUE');
+  var emailSummary = null;
+  var msg = 'เผยแพร่ประกาศเรียบร้อยแล้ว';
+  if (sendEmail && typeof notifyOnAnnouncementPublished === 'function') {
+    emailSummary = notifyOnAnnouncementPublished(savedRecord);
+    if (emailSummary.sent > 0) {
+      msg += ' • ส่งอีเมลแจ้งเตือนแล้ว ' + emailSummary.sent + '/' + emailSummary.totalTargets + ' คน' +
+        (emailSummary.missingEmail > 0 ? ' (ยังไม่มีอีเมล ' + emailSummary.missingEmail + ' คน)' : '');
+    } else {
+      msg += ' (ไม่ได้ส่งอีเมลเนื่องจากพนักงานกลุ่มเป้าหมายยังไม่ได้กรอกอีเมลในระบบ)';
+    }
+  }
+
+  return buildJsonOutput(true, 'OK', msg, { ann_id: annId, emailSummary: emailSummary });
+}
+
+function handleResendAnnouncementEmail(actor, payload) {
+  requireAdminPrivilege(actor, 'resendAnnouncementEmail');
+  var annId = String((payload && payload.ann_id) || '').trim();
+  if (!annId) return buildJsonOutput(false, 'ERR_VALIDATION', 'ไม่พบรหัสประกาศ', null);
+
+  var all = getAllRecords('Announcements');
+  var found = null;
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].ann_id) === annId && String(all[i].is_deleted).toUpperCase() !== 'TRUE') {
+      found = all[i];
+      break;
+    }
+  }
+  if (!found) return buildJsonOutput(false, 'ERR_NOT_FOUND', 'ไม่พบประกาศที่ต้องการส่งอีเมล', null);
+
+  var summary = notifyOnAnnouncementPublished(found);
+  appendAuditLog(actor, 'EMAIL_ANNOUNCEMENT', 'Announcements', annId, 'Sent=' + summary.sent + '/' + summary.totalTargets);
+  var msg = summary.sent > 0
+    ? ('ส่งอีเมลประกาศถึงพนักงานแล้ว ' + summary.sent + '/' + summary.totalTargets + ' คน' + (summary.missingEmail > 0 ? ' (ไม่มีอีเมล ' + summary.missingEmail + ' คน)' : ''))
+    : 'ไม่พบอีเมลของพนักงานในกลุ่มเป้าหมาย กรุณาตรวจสอบอีเมลในแท็บรายชื่อพนักงาน';
+  return buildJsonOutput(summary.sent > 0, summary.sent > 0 ? 'OK' : 'ERR_NO_EMAILS', msg, { ann_id: annId, emailSummary: summary });
 }
 
 function handleDeleteAnnouncement(actor, payload) {

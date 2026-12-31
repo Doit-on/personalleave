@@ -212,3 +212,82 @@ function notifyOnMdLeaveNotice(record) {
   safeSendEmail(recipients, subject, buildEmailHtmlWrapper(record.company_code, 'แจ้งเพื่อทราบ: กำหนดการหยุดงานกรรมการผู้จัดการ', rows, settings.webapp_public_url));
   postOptionalWebhook('MD_LEAVE_NOTICE', subject, record);
 }
+
+function escEmailHtml(val) {
+  return String(val === null || val === undefined ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Sends a branded BCC email notification to target employees when Admin publishes an announcement.
+ * Runs strictly OUTSIDE LockService ([GAS-LOCK-FAST]) using free GAS MailApp.
+ */
+function notifyOnAnnouncementPublished(annRecord) {
+  var settings = getAppSettingsMap();
+  var publicUrl = String(settings.webapp_public_url || '').trim() || 'https://doit-on.github.io/personalleave/';
+  var employees = getAllRecords('Employees').filter(function (e) {
+    return String(e.is_deleted).toUpperCase() !== 'TRUE' && String(e.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+  });
+
+  var targetCount = 0;
+  var missingEmail = 0;
+  var recipients = [];
+  for (var i = 0; i < employees.length; i++) {
+    var emp = employees[i];
+    if (!isAnnouncementMatchingTarget(annRecord, emp.company_code, emp.department)) continue;
+    targetCount++;
+    var mail = String(emp.email || '').trim();
+    if (mail && mail.indexOf('@') > 0) {
+      if (recipients.indexOf(mail) === -1) recipients.push(mail);
+    } else {
+      missingEmail++;
+    }
+  }
+
+  if (recipients.length === 0) {
+    return { sent: 0, totalTargets: targetCount, missingEmail: missingEmail, reason: 'NO_EMAILS' };
+  }
+
+  var prio = String(annRecord.priority || 'INFO').toUpperCase();
+  var prioTh = prio === 'URGENT' ? 'ประกาศด่วนมาก' : (prio === 'IMPORTANT' ? 'ประกาศสำคัญ' : 'ประกาศแจ้งเตือน');
+  var tComp = String(annRecord.target_company || 'ALL').toUpperCase();
+  var compLabel = tComp === 'TWP' ? 'บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด' : (tComp === 'PEEDOO' ? 'บริษัท พีดูเอ็ด จำกัด (TWPnex)' : 'กลุ่มบริษัท ไทยวัฒนาพานิช & พีดูเอ็ด');
+  var deptLabel = (!annRecord.target_dept || String(annRecord.target_dept).toUpperCase() === 'ALL') ? 'ทุกแผนก' : String(annRecord.target_dept);
+  var bodyHtml = escEmailHtml(annRecord.body || '').replace(/\r?\n/g, '<br/>');
+
+  var subject = '[' + prioTh + '] ' + String(annRecord.title || '').slice(0, 120);
+  var rows =
+    makeInfoRow('ระดับประกาศ', '<strong>' + prioTh + '</strong>') +
+    makeInfoRow('กลุ่มเป้าหมาย', escEmailHtml(compLabel) + ' (' + escEmailHtml(deptLabel) + ')') +
+    makeInfoRow('หัวข้อ', '<strong>' + escEmailHtml(annRecord.title || '') + '</strong>') +
+    makeInfoRow('รายละเอียด', bodyHtml) +
+    makeInfoRow('ประกาศโดย', escEmailHtml(annRecord.created_by || 'ผู้ดูแลระบบ')) +
+    makeInfoRow('วันที่ประกาศ', escEmailHtml(String(annRecord.created_at || todayBangkokIso()).slice(0, 10)));
+
+  var brandCode = tComp === 'PEEDOO' ? 'PEEDOO' : 'TWP';
+  var htmlBody = buildEmailHtmlWrapper(brandCode, prioTh + ' — กรุณาเข้าสู่ระบบเพื่อตรวจสอบและกดรับทราบ', rows, publicUrl);
+  var primaryTo = getScriptProp('ADMIN_EMAIL', '') || Session.getEffectiveUser().getEmail() || recipients[0];
+
+  var sentCount = 0;
+  try {
+    for (var start = 0; start < recipients.length; start += 45) {
+      if (MailApp.getRemainingDailyQuota() <= 0) break;
+      var chunk = recipients.slice(start, start + 45);
+      MailApp.sendEmail({
+        to: primaryTo,
+        bcc: chunk.join(','),
+        subject: subject,
+        htmlBody: htmlBody
+      });
+      sentCount += chunk.length;
+    }
+  } catch (err) {
+    Logger.log('notifyOnAnnouncementPublished error: ' + err.message);
+    return { sent: sentCount, totalTargets: targetCount, missingEmail: missingEmail, reason: err.message };
+  }
+
+  return { sent: sentCount, totalTargets: targetCount, missingEmail: missingEmail, reason: 'OK' };
+}

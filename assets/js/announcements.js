@@ -238,6 +238,7 @@
             (a.expires_at ? '<div class="' + (a.is_expired ? 'text-red-600 font-bold' : 'text-[var(--muted)]') + '">หมดอายุ ' + TWP.fmtThaiDate(a.expires_at) + '</div>' : '<div class="text-[var(--muted)]">ไม่มีวันหมดอายุ</div>') + '</td>' +
           '<td class="py-3 px-2 text-right whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-xs font-bold font-mono-num pill-sage">อ่าน ' + TWP.fmtNum(a.read_count, 0) + '/' + TWP.fmtNum(a.target_count, 0) + ' (' + pct + '%)</span></td>' +
           '<td class="py-3 pl-2 text-right whitespace-nowrap"><div class="inline-flex gap-1">' +
+            '<button type="button" data-admin-email-ann="' + TWP.escHtml(a.ann_id) + '" data-ann-title="' + TWP.escHtml(a.title) + '" class="twp-btn-secondary !px-2.5 !text-xs" title="ส่งอีเมลแจ้งเตือนพนักงานกลุ่มเป้าหมาย">ส่งเมล</button>' +
             '<button type="button" data-admin-edit-ann="' + TWP.escHtml(a.ann_id) + '" class="twp-btn-secondary !px-2.5 !text-xs">แก้ไข</button>' +
             '<button type="button" data-admin-del-ann="' + TWP.escHtml(a.ann_id) + '" data-ann-title="' + TWP.escHtml(a.title) + '" class="twp-btn-danger !px-2.5 !text-xs">ลบประกาศ</button>' +
           '</div></td>' +
@@ -267,6 +268,7 @@
             '<div><label class="block text-xs font-semibold mb-1" for="annExpInp">วันหมดอายุ (ไม่บังคับ)</label><input type="date" id="annExpInp" class="twp-input text-xs" value="' + TWP.escHtml(d.expires_at || '') + '" /></div>' +
           '</div>' +
           '<label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" id="annPopupChk" ' + (d.show_popup !== false ? 'checked' : '') + ' class="w-4 h-4" /> เด้ง Popup อัตโนมัติเมื่อพนักงานเข้าระบบ (จนกว่าจะกดรับทราบ)</label>' +
+          '<label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" id="annSendEmailChk" ' + (!editing ? 'checked' : '') + ' class="w-4 h-4" /> ส่งอีเมลแจ้งเตือนพนักงานกลุ่มเป้าหมายทันที (ส่งแบบ BCC ฟรี)</label>' +
           '<button type="submit" class="twp-btn-primary w-full">' + (editing ? 'บันทึกการแก้ไขประกาศ' : 'เผยแพร่ประกาศทันที') + '</button>' +
         '</form>' +
         '<div class="lg:col-span-7 twp-card p-5 overflow-x-auto space-y-3">' +
@@ -285,7 +287,7 @@
         ev.preventDefault();
         TWP.withButtonLoading(form, 'กำลังเผยแพร่ประกาศ...', async function () {
           try {
-            await TWP.Api.callGas('saveAnnouncement', {
+            var res = await TWP.Api.callGas('saveAnnouncement', {
               ann_id: adminEditingId || undefined,
               title: document.getElementById('annTitleInp').value.trim(),
               body: document.getElementById('annBodyInp').value.trim(),
@@ -293,10 +295,11 @@
               target_company: document.getElementById('annCompSel').value,
               target_dept: document.getElementById('annDeptSel').value,
               expires_at: document.getElementById('annExpInp').value,
-              show_popup: document.getElementById('annPopupChk').checked
+              show_popup: document.getElementById('annPopupChk').checked,
+              send_email: document.getElementById('annSendEmailChk').checked
             });
             adminEditingId = '';
-            TWP.toast('เผยแพร่ประกาศเรียบร้อยแล้ว', 'success');
+            TWP.toast((res && res.message) || 'เผยแพร่ประกาศเรียบร้อยแล้ว', 'success');
             await TWP.App.refreshData(true);
           } catch (err) { TWP.toast(err.message || 'บันทึกประกาศไม่สำเร็จ', 'error'); }
         });
@@ -304,6 +307,18 @@
     }
     var cancelBtn = document.getElementById('cancelEditAnnBtn');
     if (cancelBtn) cancelBtn.addEventListener('click', function () { adminEditingId = ''; rerenderAdmin(); });
+    document.querySelectorAll('[data-admin-email-ann]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-admin-email-ann');
+        if (!confirm('ยืนยันส่งอีเมลประกาศ "' + b.getAttribute('data-ann-title') + '" ถึงพนักงานกลุ่มเป้าหมายทุกคนที่มีอีเมลในระบบ?')) return;
+        TWP.withButtonLoading(b, 'กำลังส่งเมล...', async function () {
+          try {
+            var res = await TWP.Api.callGas('resendAnnouncementEmail', { ann_id: id });
+            TWP.toast((res && res.message) || 'ส่งอีเมลประกาศเรียบร้อยแล้ว', 'success');
+          } catch (err) { TWP.toast(err.message || 'ส่งอีเมลไม่สำเร็จ', 'error'); }
+        });
+      });
+    });
     document.querySelectorAll('[data-admin-edit-ann]').forEach(function (b) {
       b.addEventListener('click', function () { adminEditingId = b.getAttribute('data-admin-edit-ann'); rerenderAdmin(); });
     });

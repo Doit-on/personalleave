@@ -108,6 +108,7 @@ function doPost(e) {
       case 'archiveA4Pdf': return handleArchiveA4Pdf(actor, payload);
       case 'unlockUser': return handleAdminUnlockUser(actor, payload);
       case 'saveAnnouncement': return handleSaveAnnouncement(actor, payload);
+      case 'resendAnnouncementEmail': return handleResendAnnouncementEmail(actor, payload);
       case 'deleteAnnouncement': return handleDeleteAnnouncement(actor, payload);
       case 'markAnnouncementState': return handleMarkAnnouncementState(actor, payload);
       default:
