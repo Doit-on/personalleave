@@ -35,6 +35,10 @@
     return Boolean(u && (u.role === 'MANAGER' || u.role === 'GM' || u.role === 'MD' || u.role === 'ADMIN' || u.is_admin));
   }
 
+  function canViewAllCompanies(u) {
+    return Boolean(u && (u.role === 'GM' || u.role === 'MD' || u.role === 'ADMIN' || u.is_admin === true));
+  }
+
   function resolveActiveThemeCompany() {
     if (state.companyFilter === 'TWP' || state.companyFilter === 'PEEDOO') {
       return state.companyFilter;
@@ -61,8 +65,8 @@
     state.user = user;
     if (initialPresence) state.presence = initialPresence;
 
-    var priv = isPrivileged(user);
-    state.companyFilter = priv ? 'ALL' : TWP.normalizeCompanyCode(user && user.company_code);
+    var allowAllComp = canViewAllCompanies(user);
+    state.companyFilter = allowAllComp ? 'ALL' : TWP.normalizeCompanyCode(user && user.company_code);
     TWP.applyCompanyTheme(resolveActiveThemeCompany());
 
     document.getElementById('landingGateScreen').classList.add('screen-hidden');
@@ -111,13 +115,13 @@
   function syncCompanySwitcherUi() {
     var sel = document.getElementById('topbarCompanySwitcher');
     if (!sel) return;
-    var priv = isPrivileged(state.user);
-    sel.classList.toggle('hidden', !priv);
+    var allowAll = canViewAllCompanies(state.user);
+    sel.classList.toggle('hidden', !allowAll);
     sel.value = state.companyFilter;
   }
 
   function setCompanyFilter(nextCode) {
-    if (!isPrivileged(state.user)) return;
+    if (!canViewAllCompanies(state.user)) return;
     state.companyFilter = (nextCode === 'TWP' || nextCode === 'PEEDOO') ? nextCode : 'ALL';
     if (state.companyFilter !== 'ALL') {
       localStorage.setItem(TWP.CONFIG.STORAGE_KEYS.COMPANY_PREF, state.companyFilter);
@@ -209,7 +213,7 @@
         state.presence.onlineCount = d.onlineCount;
       }
 
-      if (!isPrivileged(state.user)) {
+      if (!canViewAllCompanies(state.user)) {
         state.companyFilter = TWP.normalizeCompanyCode(state.user && state.user.company_code);
       }
       TWP.applyCompanyTheme(resolveActiveThemeCompany());
@@ -245,6 +249,14 @@
     var twpStaff = (state.employees || []).filter(function (e) { return TWP.normalizeCompanyCode(e.company_code) === 'TWP'; }).length;
     var peedooStaff = (state.employees || []).filter(function (e) { return TWP.normalizeCompanyCode(e.company_code) === 'PEEDOO'; }).length;
 
+    var allowAll = canViewAllCompanies(state.user);
+    var myComp = TWP.normalizeCompanyCode(state.user && state.user.company_code);
+    var breakdownHtml = allowAll
+      ? '<div class="flex justify-between items-center py-1 border-b border-[var(--outline-soft)]"><span>บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (ทวพ)</span><span class="font-mono-num font-bold">' + TWP.fmtNum(byC.TWP || 0, 0) + ' / ' + TWP.fmtNum(twpStaff, 0) + ' คน</span></div>' +
+        '<div class="flex justify-between items-center py-1 border-b border-[var(--outline-soft)]"><span>บริษัท พีดูเอ็ด จำกัด (TWPnex)</span><span class="font-mono-num font-bold">' + TWP.fmtNum(byC.PEEDOO || 0, 0) + ' / ' + TWP.fmtNum(peedooStaff, 0) + ' คน</span></div>' +
+        '<div class="flex justify-between items-center pt-1 text-[var(--muted)]"><span>พนักงานในฐานข้อมูลรวม</span><span class="font-mono-num font-semibold">' + TWP.fmtNum(totalStaff, 0) + ' คน</span></div>'
+      : '<div class="flex justify-between items-center py-1"><span>' + TWP.escHtml(TWP.getCompanyMeta(myComp).nameTh) + '</span><span class="font-mono-num font-bold">' + TWP.fmtNum(byC[myComp] || p.onlineCount || 1, 0) + ' / ' + TWP.fmtNum(myComp === 'PEEDOO' ? peedooStaff : twpStaff, 0) + ' คน</span></div>';
+
     TWP.openModal(
       'สถิติผู้เข้าใช้งานระบบแบบเรียลไทม์',
       '<div class="space-y-4 text-sm">' +
@@ -261,19 +273,8 @@
           '</div>' +
         '</div>' +
         '<div class="p-3.5 rounded-xl bg-[var(--sidebar)] space-y-2 text-xs">' +
-          '<div class="font-bold text-sm">แยกตามสังกัดบริษัท (ออนไลน์ขณะนี้ / พนักงานทั้งหมด)</div>' +
-          '<div class="flex justify-between items-center py-1 border-b border-[var(--outline-soft)]">' +
-            '<span>บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (ทวพ)</span>' +
-            '<span class="font-mono-num font-bold">' + TWP.fmtNum(byC.TWP || 0, 0) + ' / ' + TWP.fmtNum(twpStaff, 0) + ' คน</span>' +
-          '</div>' +
-          '<div class="flex justify-between items-center py-1 border-b border-[var(--outline-soft)]">' +
-            '<span>บริษัท พีดูเอ็ด จำกัด (TWPnex)</span>' +
-            '<span class="font-mono-num font-bold">' + TWP.fmtNum(byC.PEEDOO || 0, 0) + ' / ' + TWP.fmtNum(peedooStaff, 0) + ' คน</span>' +
-          '</div>' +
-          '<div class="flex justify-between items-center pt-1 text-[var(--muted)]">' +
-            '<span>พนักงานในฐานข้อมูลรวม</span>' +
-            '<span class="font-mono-num font-semibold">' + TWP.fmtNum(totalStaff, 0) + ' คน</span>' +
-          '</div>' +
+          '<div class="font-bold text-sm">' + (allowAll ? 'แยกตามสังกัดบริษัท (ออนไลน์ขณะนี้ / พนักงานทั้งหมด)' : 'สังกัดบริษัทของคุณ (ออนไลน์ขณะนี้ / พนักงานในบริษัท)') + '</div>' +
+          breakdownHtml +
         '</div>' +
         '<p class="text-[11px] text-[var(--muted)] m-0">ระบบเก็บสถานะออนไลน์ชั่วคราวใน CacheService ตามมาตรฐาน PDPA โดยไม่เปิดเผยข้อมูลส่วนบุคคลของพนักงานอื่น</p>' +
       '</div>',
@@ -469,6 +470,7 @@
   TWP.App = {
     state: state,
     isPrivileged: isPrivileged,
+    canViewAllCompanies: canViewAllCompanies,
     resolveActiveThemeCompany: resolveActiveThemeCompany,
     setCompanyFilter: setCompanyFilter,
     showLandingGate: showLandingGate,

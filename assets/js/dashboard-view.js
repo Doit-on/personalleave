@@ -95,8 +95,10 @@
               '<div class="text-xs text-[var(--muted)] mt-0.5">วันนี้สะสม <strong class="font-mono-num">' + TWP.fmtNum(p.todayActiveCount || p.onlineCount || 1, 0) + '</strong> คน</div>' +
             '</div>' +
             '<div class="flex flex-wrap gap-1.5 text-[11px] font-bold">' +
-              '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">ทวพ ' + TWP.fmtNum((p.byCompany && p.byCompany.TWP) || 0, 0) + '</span>' +
-              '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">พีดูเอ็ด ' + TWP.fmtNum((p.byCompany && p.byCompany.PEEDOO) || 0, 0) + '</span>' +
+              (TWP.App.canViewAllCompanies(st.user)
+                ? '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">ทวพ ' + TWP.fmtNum((p.byCompany && p.byCompany.TWP) || 0, 0) + '</span>' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">พีดูเอ็ด ' + TWP.fmtNum((p.byCompany && p.byCompany.PEEDOO) || 0, 0) + '</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full bg-[var(--card)]">' + TWP.escHtml(TWP.getCompanyMeta(st.user && st.user.company_code).shortTh) + '</span>') +
             '</div>' +
           '</button>' +
 

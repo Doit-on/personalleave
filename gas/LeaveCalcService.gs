@@ -207,10 +207,17 @@ function handleGetBootstrap(actor, payload) {
     empCompMap[normalizeEmpId(e.emp_id)] = normalizeCompanyCodeServer(e.company_code);
   });
 
-  var isPrivileged = actor.role === 'MANAGER' || actor.role === 'GM' || actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin;
+  var allowCrossCompany = canViewAllCompanies(actor);
+  var actorComp = normalizeCompanyCodeServer(actor.companyCode);
+  var isPrivileged = actor.role === 'MANAGER' || allowCrossCompany;
   var visibleRequests = allRequests.filter(function (req) {
-    if (isPrivileged) return true;
-    return normalizeEmpId(req.emp_id) === actor.empId || String(req.department || '') === actor.department;
+    var reqEmpId = normalizeEmpId(req.emp_id);
+    var reqComp = normalizeCompanyCodeServer(req.company_code || empCompMap[reqEmpId]);
+    if (allowCrossCompany) return true;
+    if (actor.role === 'MANAGER') {
+      return reqComp === actorComp || normalizeEmpId(req.approver_emp_id) === actor.empId;
+    }
+    return reqEmpId === actor.empId || (reqComp === actorComp && String(req.department || '') === actor.department);
   }).map(function (req) {
     var isOwner = normalizeEmpId(req.emp_id) === actor.empId;
     var copy = {};
@@ -228,7 +235,11 @@ function handleGetBootstrap(actor, payload) {
     return copy;
   });
 
-  var directory = allEmployees.map(function (e) {
+  var directory = allEmployees.filter(function (e) {
+    if (allowCrossCompany) return true;
+    var eid = normalizeEmpId(e.emp_id);
+    return normalizeCompanyCodeServer(e.company_code) === actorComp || (actor.approverEmpId && eid === actor.approverEmpId);
+  }).map(function (e) {
     return {
       emp_id: normalizeEmpId(e.emp_id),
       username: String(e.username || ''),
@@ -261,7 +272,7 @@ function handleGetBootstrap(actor, payload) {
     : [];
 
   registerPresence(actor.empId, actor.companyCode);
-  var pres = getPresenceStats();
+  var pres = scopePresenceForActor(getPresenceStats(), actor);
   var annBundle = (typeof getBootstrapAnnouncements === 'function')
     ? getBootstrapAnnouncements(actor, allEmployees)
     : { announcements: [], adminAnnouncements: [] };

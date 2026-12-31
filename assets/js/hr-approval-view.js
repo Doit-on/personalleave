@@ -27,7 +27,8 @@
       return false;
     }
 
-    var sameDept = String(actor.department || '').trim() !== '' &&
+    var sameComp = TWP.normalizeCompanyCode(actor.company_code) === TWP.normalizeCompanyCode(req.company_code);
+    var sameDept = sameComp && String(actor.department || '').trim() !== '' &&
       String(actor.department || '').trim() === String(req.department || '').trim();
     if (empRole === 'EMPLOYEE') return !isSelf && ((actor.role === 'MANAGER' && sameDept) || isAdminActor);
     if (empRole === 'MANAGER') return !isSelf && actor.role === 'GM';

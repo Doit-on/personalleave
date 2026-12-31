@@ -254,10 +254,11 @@ function handleDecisionLeave(actor, payload) {
       permitted = actor.role === 'MD' || isAssignedApprover || isAdminActor;
     }
   } else if (targetEmpRole === 'EMPLOYEE') {
-    var isSameDeptManager = (actor.role === 'MANAGER' && targetDept !== '' && actorDept === targetDept);
+    var sameCompany = normalizeCompanyCodeServer(target.company_code) === normalizeCompanyCodeServer(actor.companyCode);
+    var isSameDeptManager = (actor.role === 'MANAGER' && sameCompany && targetDept !== '' && actorDept === targetDept);
     permitted = !isSelf && (isSameDeptManager || isAdminActor);
     if (!permitted) {
-      denyMsg = 'ใบลาของพนักงานอนุมัติได้เฉพาะผู้จัดการแผนกเดียวกัน (' + (targetDept || '-') + ') หรือผู้ดูแลระบบ (Admin) เท่านั้น';
+      denyMsg = 'ใบลาของพนักงานอนุมัติได้เฉพาะผู้จัดการแผนกเดียวกันในบริษัทเดียวกัน (' + (targetDept || '-') + ') หรือผู้ดูแลระบบ (Admin) เท่านั้น';
     }
   } else if (targetEmpRole === 'MANAGER') {
     permitted = !isSelf && actor.role === 'GM';
@@ -320,7 +321,9 @@ function handleCancelOrSoftDeleteLeave(actor, payload) {
   if (mode === 'SOFT_DELETE') {
     var assignedId = resolveAssignedApproverId(target);
     var isAssigned = Boolean(assignedId && normalizeEmpId(actor.empId) === assignedId);
-    var sameDeptMgr = !assignedId && actor.role === 'MANAGER' && String(actor.department || '').trim() === String(target.department || '').trim();
+    var sameDeptMgr = !assignedId && actor.role === 'MANAGER' &&
+      normalizeCompanyCodeServer(target.company_code) === normalizeCompanyCodeServer(actor.companyCode) &&
+      String(actor.department || '').trim() === String(target.department || '').trim();
     if (!(actor.isAdmin || actor.role === 'ADMIN' || actor.role === 'MD' || actor.role === 'GM' || isAssigned || sameDeptMgr)) {
       return buildJsonOutput(false, 'ERR_FORBIDDEN', 'เฉพาะผู้อนุมัติที่ดูแล ผู้จัดการทั่วไป กรรมการผู้จัดการ หรือ Admin เท่านั้นที่ลบรายการได้', null);
     }

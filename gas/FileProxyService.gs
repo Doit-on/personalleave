@@ -17,15 +17,19 @@ function extractDriveFileId(rawInput) {
 }
 
 function checkFileReadAuthorization(actor, fileId) {
-  var isPrivileged = actor.role === 'MANAGER' || actor.role === 'GM' || actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin;
+  var allowCross = canViewAllCompanies(actor);
+  var actorComp = normalizeCompanyCodeServer(actor.companyCode);
 
   var employees = getAllRecords('Employees');
   for (var i = 0; i < employees.length; i++) {
     var emp = employees[i];
     var sigId = String(emp.signature_file_id || '').trim() || extractDriveFileId(emp.signature_url);
     if (sigId && sigId === fileId) {
-      if (isPrivileged || normalizeEmpId(emp.emp_id) === actor.empId) return { allowed: true, kind: 'SIGNATURE' };
-      return { allowed: false, reason: 'Signature belongs to another employee' };
+      var sameCompEmp = normalizeCompanyCodeServer(emp.company_code) === actorComp;
+      if (allowCross || normalizeEmpId(emp.emp_id) === actor.empId || (actor.role === 'MANAGER' && sameCompEmp)) {
+        return { allowed: true, kind: 'SIGNATURE' };
+      }
+      return { allowed: false, reason: 'Signature belongs to another employee/company' };
     }
   }
 
@@ -34,17 +38,22 @@ function checkFileReadAuthorization(actor, fileId) {
     var req = requests[r];
     if (String(req.is_deleted).toUpperCase() === 'TRUE') continue;
     var isOwner = normalizeEmpId(req.emp_id) === actor.empId;
+    var isMgrSameComp = actor.role === 'MANAGER' && (
+      normalizeCompanyCodeServer(req.company_code) === actorComp ||
+      normalizeEmpId(req.approver_emp_id) === actor.empId
+    );
+    var canReadReq = allowCross || isOwner || isMgrSameComp;
 
     var attId = String(req.attachment_file_id || '').trim() || extractDriveFileId(req.attachment_url);
     if (attId && attId === fileId) {
-      if (isPrivileged || isOwner) return { allowed: true, kind: 'ATTACHMENT' };
+      if (canReadReq) return { allowed: true, kind: 'ATTACHMENT' };
       return { allowed: false, reason: 'Medical attachment is private (PDPA)' };
     }
 
     var reqSigId = extractDriveFileId(req.requester_sig_url);
     var apvSigId = extractDriveFileId(req.approver_sig_url);
     if ((reqSigId && reqSigId === fileId) || (apvSigId && apvSigId === fileId)) {
-      if (isPrivileged || isOwner) return { allowed: true, kind: 'SIGNATURE' };
+      if (canReadReq) return { allowed: true, kind: 'SIGNATURE' };
       return { allowed: false, reason: 'Leave signature is private' };
     }
   }

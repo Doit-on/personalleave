@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v2.3.0 (2026-12-31)`
+- **Current Version:** `v2.3.1 (2026-12-31)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -32,8 +32,8 @@
 | **GAS Web App Backend** | Standalone Apps Script Web App (`Execute as: Me`, `Anyone` + Server HMAC Token) → `.../AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec` | Paste changed `gas/*.gs` → `Deploy > Manage deployments > Edit > New version` |
 | **Database & Drive Storage** | Google Sheet `Personel Leave TP` (8 Tabs) + Drive Folder `Personel Leave TP` (4 Subfolders) — Restricted Owner-Only; IDs stored strictly in GAS `ScriptProperties` | Zero direct client access; automated nightly 3-2-1 backup to `99_System_Backups` |
 
-- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` → อัปเดตเป็น `Version 5 (v2.3.0 — 2026-12-31)` หลังเพิ่ม `gas/AnnouncementService.gs` และวางไฟล์ที่อัปเดต 3 ไฟล์ (`gas/Config.gs`, `gas/Code.gs`, `gas/LeaveCalcService.gs`) แล้ว Deploy New Version
-- **Current Release Tag:** `v2.3.0` (Branch: `main`)
+- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` → อัปเดตเป็น `Version 5 (v2.3.1 — 2026-12-31)` หลังเพิ่ม `gas/AnnouncementService.gs` และอัปเดต `gas/{Config,Code,AuthService,LeaveCalcService,LeaveService,FileProxyService}.gs` แล้ว Deploy New Version
+- **Current Release Tag:** `v2.3.1` (Branch: `main`)
 - **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
 - **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
 
@@ -42,6 +42,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v2.3.1 (2026-12-31)`**:
+  - **Strict Company Isolation (`canViewAllCompanies`):** แยกข้อมูล 2 บริษัทเด็ดขาดตั้งแต่ฝั่ง GAS Server (`gas/AuthService.gs`, `gas/LeaveCalcService.gs`, `gas/LeaveService.gs`, `gas/FileProxyService.gs`) และหน้าเว็บ (`assets/js/app.js`, `assets/js/dashboard-view.js`, `assets/js/hr-approval-view.js`): `EMPLOYEE` และ `MANAGER` เห็นเฉพาะบริษัทที่สังกัด (รายชื่อ, ใบลา, ปฏิทิน, รายงาน, ไฟล์แนบ, ยอดออนไลน์) ส่วน `GM / MD / ADMIN` เห็นและสลับดูทั้ง 2 บริษัทได้ครบ
+  - ปรับ `resetAuthLockout()` ใน `gas/AuthService.gs` ให้ default เป็น `'admin'` เมื่อรันตรงจาก Apps Script Editor
 - **`v2.3.0 (2026-12-31)`**:
   - เพิ่มระบบ **กระดิ่งประกาศและ Popup แจ้งเตือนจาก Admin** (`gas/AnnouncementService.gs`, `gas/{Config,Code,LeaveCalcService}.gs`, `assets/js/announcements.js`, `assets/js/{app,admin-view}.js`, `index.html`):
     - Admin สร้าง/แก้ไข/ลบประกาศได้ในแท็บ **ประกาศแจ้งเตือน** (เลือกบริษัทเป้าหมาย, แผนก, ระดับความสำคัญ, เด้ง Popup, วันหมดอายุ) พร้อม KPI แสดง **ยอดอ่าน (X/Y คน %)**

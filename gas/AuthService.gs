@@ -112,7 +112,7 @@ function handleLogin(payload) {
   publicUser.must_change_password = (passwordInput === empCode);
   var token = signSessionToken(publicUser);
   registerPresence(publicUser.emp_id, publicUser.company_code);
-  var pres = getPresenceStats();
+  var pres = scopePresenceForActor(getPresenceStats(), { role: publicUser.role, isAdmin: publicUser.is_admin, companyCode: publicUser.company_code });
   appendSecurityLog('LOGIN_OK', maskActor(publicUser.emp_id), 'login', 'SUCCESS',
     'Role=' + publicUser.role + ' Comp=' + publicUser.company_code + (publicUser.must_change_password ? ' FORCE_PW' : ''));
 
@@ -207,8 +207,26 @@ function recordLoginFailure(cache, failKey, lockKey, usernameInput, reason) {
   return TWP_CONFIG.MAX_LOGIN_FAILS - fails;
 }
 
+function canViewAllCompanies(actor) {
+  return Boolean(actor && (actor.role === 'GM' || actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin === true));
+}
+
+function scopePresenceForActor(pres, actor) {
+  if (canViewAllCompanies(actor)) return pres;
+  var comp = normalizeCompanyCodeServer(actor && actor.companyCode);
+  var compOnline = Math.max(Number((pres && pres.byCompany && pres.byCompany[comp]) || 0), 1);
+  var byCompany = {};
+  byCompany[comp] = compOnline;
+  return {
+    onlineCount: compOnline,
+    todayActiveCount: Math.max(compOnline, Number((pres && pres.todayByCompany && pres.todayByCompany[comp]) || compOnline)),
+    byCompany: byCompany,
+    updatedAt: (pres && pres.updatedAt) || nowBangkokIso()
+  };
+}
+
 function resetAuthLockout(username) {
-  if (!username) throw new Error('กรุณาระบุ username ที่ต้องการปลดล็อก');
+  if (!username) username = 'admin';
   var normUser = normalizeUsername(stripThaiTitle(username));
   var cache = CacheService.getScriptCache();
   cache.remove('LOCK_' + sha256Hex(normUser).slice(0, 20));
@@ -276,13 +294,20 @@ function registerPresence(empId, companyCode) {
     cache.put('PRESENCE_INDEX', ids.join(','), 3600);
   }
 
-  // Track unique active users today (Bangkok date, TTL 6h sliding)
+  // Track unique active users today per company & overall (Bangkok date, TTL 6h sliding)
   var todayKey = 'TODAY_U_' + todayBangkokIso();
   var todayStr = cache.get(todayKey) || '';
   var todayIds = todayStr ? todayStr.split(',').filter(Boolean) : [];
   if (todayIds.indexOf(cleanId) === -1) {
     todayIds.push(cleanId);
     cache.put(todayKey, todayIds.join(','), 21600);
+  }
+  var compTodayKey = 'TODAY_' + comp + '_' + todayBangkokIso();
+  var compTodayStr = cache.get(compTodayKey) || '';
+  var compTodayIds = compTodayStr ? compTodayStr.split(',').filter(Boolean) : [];
+  if (compTodayIds.indexOf(cleanId) === -1) {
+    compTodayIds.push(cleanId);
+    cache.put(compTodayKey, compTodayIds.join(','), 21600);
   }
 }
 
@@ -310,18 +335,21 @@ function getPresenceStats() {
   var todayKey = 'TODAY_U_' + todayBangkokIso();
   var todayStr = cache.get(todayKey) || '';
   var todayCount = todayStr ? todayStr.split(',').filter(Boolean).length : 0;
+  var twpToday = (cache.get('TODAY_TWP_' + todayBangkokIso()) || '').split(',').filter(Boolean).length;
+  var pdToday = (cache.get('TODAY_PEEDOO_' + todayBangkokIso()) || '').split(',').filter(Boolean).length;
 
   return {
     onlineCount: active.length,
     todayActiveCount: Math.max(todayCount, active.length),
     byCompany: byComp,
+    todayByCompany: { TWP: Math.max(twpToday, byComp.TWP), PEEDOO: Math.max(pdToday, byComp.PEEDOO) },
     updatedAt: nowBangkokIso()
   };
 }
 
 function handleHeartbeat(actor) {
   registerPresence(actor.empId, actor.companyCode);
-  var pres = getPresenceStats();
+  var pres = scopePresenceForActor(getPresenceStats(), actor);
   return buildJsonOutput(true, 'OK', 'alive', {
     onlineCount: Math.max(pres.onlineCount, 1),
     presence: pres,
