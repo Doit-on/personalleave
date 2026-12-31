@@ -7,7 +7,7 @@
  */
 
 var TWP_CONFIG = {
-  APP_VERSION: 'v2.2.0',
+  APP_VERSION: 'v2.3.0',
   RELEASE_DATE: '2026-12-31',
   ENTITY_ID: 'ENT-TWP',
   TIMEZONE: 'Asia/Bangkok',
@@ -85,6 +85,15 @@ var SHEET_SCHEMAS = {
   Security_Audit_Log: [
     'timestamp', 'event_type', 'actor_masked', 'entity_id',
     'action', 'status', 'detail'
+  ],
+  Announcements: [
+    'ann_id', 'title', 'body', 'priority', 'target_company',
+    'target_dept', 'show_popup', 'expires_at', 'created_by',
+    'is_deleted', 'created_at', 'updated_at'
+  ],
+  Announcement_User_State: [
+    'state_key', 'ann_id', 'emp_id', 'is_read', 'read_at',
+    'is_dismissed', 'dismissed_at', 'updated_at'
   ]
 };
 

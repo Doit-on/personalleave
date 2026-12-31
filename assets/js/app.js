@@ -19,6 +19,8 @@
     quotaOverrides: [],
     requests: [],
     employees: [],
+    announcements: [],
+    adminAnnouncements: [],
     companyFilter: 'ALL', // ALL | TWP | PEEDOO (for privileged users; regular staff locked to own company)
     presence: {
       onlineCount: 1,
@@ -45,6 +47,7 @@
   function showLandingGate() {
     stopHeartbeat();
     if (TWP.Auth && TWP.Auth.stopIdleWatcher) TWP.Auth.stopIdleWatcher();
+    if (TWP.Announcements) TWP.Announcements.resetSessionFlag();
     document.getElementById('appShellScreen').classList.add('screen-hidden');
     document.getElementById('landingGateScreen').classList.remove('screen-hidden');
     var urlInput = document.getElementById('gasApiUrlInput');
@@ -198,6 +201,8 @@
       state.quotaOverrides = d.quotaOverrides || [];
       state.requests = d.requests || [];
       state.employees = d.employees || [];
+      state.announcements = d.announcements || [];
+      state.adminAnnouncements = d.adminAnnouncements || [];
       if (d.presence) {
         state.presence = d.presence;
       } else if (d.onlineCount !== undefined) {
@@ -216,7 +221,9 @@
       renderNavVisibility();
       syncCompanySwitcherUi();
       updatePresenceUi();
+      if (TWP.Announcements) TWP.Announcements.updateBellBadge();
       renderCurrentRoute();
+      if (!silent && TWP.Announcements) TWP.Announcements.maybeShowLoginPopup();
     } catch (err) {
       if (!silent) renderErrorState(err);
       else TWP.toast(err.message || 'ดึงข้อมูลล่าสุดไม่สำเร็จ', 'error');
@@ -419,6 +426,8 @@
       if (TWP.Api.getOfflineQueue().length > 0) TWP.Api.flushOfflineQueue();
       else refreshData(true);
     });
+    var bellBtn = document.getElementById('announcementBellBtn');
+    if (bellBtn) bellBtn.addEventListener('click', function () { if (TWP.Announcements) TWP.Announcements.openInboxModal(); });
 
     document.querySelectorAll('[data-toggle-theme]').forEach(function (btn) {
       btn.addEventListener('click', TWP.Auth.toggleTheme);

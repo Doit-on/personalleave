@@ -262,6 +262,9 @@ function handleGetBootstrap(actor, payload) {
 
   registerPresence(actor.empId, actor.companyCode);
   var pres = getPresenceStats();
+  var annBundle = (typeof getBootstrapAnnouncements === 'function')
+    ? getBootstrapAnnouncements(actor, allEmployees)
+    : { announcements: [], adminAnnouncements: [] };
 
   return buildJsonOutput(true, 'OK', 'โหลดข้อมูลสำเร็จ', {
     user: {
@@ -283,6 +286,8 @@ function handleGetBootstrap(actor, payload) {
     quotaOverrides: adminOverrides,
     requests: visibleRequests,
     employees: directory,
+    announcements: annBundle.announcements,
+    adminAnnouncements: annBundle.adminAnnouncements,
     onlineCount: Math.max(pres.onlineCount, 1),
     presence: pres
   });

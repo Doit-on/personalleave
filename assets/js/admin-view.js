@@ -28,6 +28,7 @@
 
     var contentHtml = '';
     if (activeSubTab === 'SETTINGS') contentHtml = TWP.AdminSchedule ? TWP.AdminSchedule.render(st.settings || {}) : '';
+    else if (activeSubTab === 'ANNOUNCEMENTS') contentHtml = TWP.Announcements ? TWP.Announcements.renderAdminTab(st) : '';
     else if (activeSubTab === 'HOLIDAYS') contentHtml = renderHolidaysTab(st.holidays || []);
     else if (activeSubTab === 'TYPES') contentHtml = renderLeaveTypesTab(st.leaveTypes || []);
     else if (activeSubTab === 'OVERRIDES') contentHtml = TWP.AdminOverrides ? TWP.AdminOverrides.render(st) : '';
@@ -36,9 +37,10 @@
     container.innerHTML =
       '<div class="space-y-4 twp-reveal">' +
         '<div><h2 class="text-xl font-bold m-0">ระบบจัดการหลังบ้าน (Admin Management)</h2>' +
-        '<p class="text-xs text-[var(--muted)] m-0">กำหนดสังกัดบริษัทของพนักงาน วันทำงาน จ.–ศ. / รอบ จ.–พฤ. เฉพาะเดือน วันหยุด และโควตาการลา</p></div>' +
+        '<p class="text-xs text-[var(--muted)] m-0">กำหนดสังกัดบริษัทของพนักงาน วันทำงาน จ.–ศ. / รอบ จ.–พฤ. เฉพาะเดือน วันหยุด โควตา และประกาศแจ้งเตือน</p></div>' +
         '<div class="flex flex-wrap gap-2">' +
           tabBtn('SETTINGS', 'ตั้งค่าวันทำงาน / รอบ จ.–พฤ.', 'tune') +
+          tabBtn('ANNOUNCEMENTS', 'ประกาศแจ้งเตือน', 'campaign') +
           tabBtn('EMPLOYEES', 'รายชื่อพนักงาน & สังกัดบริษัท', 'group') +
           tabBtn('HOLIDAYS', 'ปฏิทินวันหยุดบริษัท', 'event_busy') +
           tabBtn('TYPES', 'ประเภทการลา & โควตา', 'category') +
@@ -246,6 +248,7 @@
 
   function bindAdminTabEvents(container) {
     if (TWP.AdminSchedule) TWP.AdminSchedule.bind(function () { renderAdminView(container); });
+    if (TWP.Announcements) TWP.Announcements.bindAdminEvents(function () { renderAdminView(container); });
     if (TWP.AdminOverrides) TWP.AdminOverrides.bind();
 
     document.querySelectorAll('[data-emp-comp-filter]').forEach(function (btn) {

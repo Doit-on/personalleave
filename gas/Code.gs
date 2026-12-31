@@ -18,9 +18,11 @@ function doGet(e) {
 function handlePingHealth() {
   var locked = isSystemLocked();
   var ss = getMasterSpreadsheet();
+  var optionalAutoTabs = { Announcements: true, Announcement_User_State: true };
   var requiredTabs = Object.keys(SHEET_SCHEMAS);
   var missingTabs = [];
   for (var i = 0; i < requiredTabs.length; i++) {
+    if (optionalAutoTabs[requiredTabs[i]]) continue;
     if (!ss.getSheetByName(requiredTabs[i])) missingTabs.push(requiredTabs[i]);
   }
   var pres = getPresenceStats();
@@ -105,6 +107,9 @@ function doPost(e) {
       case 'saveUserSignature': return handleSaveUserSignature(actor, payload);
       case 'archiveA4Pdf': return handleArchiveA4Pdf(actor, payload);
       case 'unlockUser': return handleAdminUnlockUser(actor, payload);
+      case 'saveAnnouncement': return handleSaveAnnouncement(actor, payload);
+      case 'deleteAnnouncement': return handleDeleteAnnouncement(actor, payload);
+      case 'markAnnouncementState': return handleMarkAnnouncementState(actor, payload);
       default:
         return buildJsonOutput(false, 'ERR_UNKNOWN_ACTION', 'ไม่รู้จักคำสั่ง: ' + action, null);
     }
