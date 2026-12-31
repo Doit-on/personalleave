@@ -9,13 +9,13 @@
   "lang": "th",
   "icons": [
     {
-      "src": "assets/img/twp-logo.png?v=2.1.0",
+      "src": "assets/img/twp-logo.png?v=2.2.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/img/twpnex-logo.png?v=2.1.0",
+      "src": "assets/img/twpnex-logo.png?v=2.2.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -102,7 +102,21 @@
         '<input type="text" id="setDeptsCsv" class="twp-input" value="' + TWP.escHtml(depts.join(', ')) + '" /></div>' +
 
         '<button type="submit" class="twp-btn-primary">บันทึกการตั้งค่าวันทำงานทั้งหมด</button>' +
-      '</form>'
+      '</form>' +
+
+      '<!-- Authenticated Admin-Only GAS Endpoint Settings ([GAS-CONFIG-ADMIN-ONLY]) -->' +
+      '<div class="twp-card p-5 space-y-3 max-w-4xl mt-4">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><h3 class="text-base font-bold m-0">การเชื่อมต่อเซิร์ฟเวอร์ Google Apps Script (เฉพาะ Admin)</h3>' +
+          '<p class="text-xs text-[var(--muted)] m-0">ระบบซ่อนช่องนี้จากหน้าเข้าสู่ระบบพนักงานเพื่อความปลอดภัย และอนุญาตเฉพาะลิงก์ https://script.google.com/macros/s/.../exec</p></div>' +
+          '<span id="adminEndpointStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold pill-sage">เชื่อมต่อปกติ</span>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-2">' +
+          '<input type="text" id="adminGasUrlInput" class="twp-input font-mono-num text-xs flex-1 min-w-[240px]" value="' + TWP.escHtml(TWP.Api.getApiUrl()) + '" aria-label="Google Apps Script Endpoint URL" />' +
+          '<button type="button" id="adminSaveGasUrlBtn" class="twp-btn-secondary !text-xs">ทดสอบและบันทึก</button>' +
+          '<button type="button" id="adminResetGasUrlBtn" class="twp-btn-secondary !text-xs">ใช้ค่าหลัก</button>' +
+        '</div>' +
+      '</div>'
     );
   }
 
@@ -176,6 +190,38 @@
             await TWP.App.refreshData(true);
           } catch (err) { TWP.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
         });
+      });
+    }
+
+    var saveGasBtn = document.getElementById('adminSaveGasUrlBtn');
+    if (saveGasBtn) {
+      saveGasBtn.addEventListener('click', function () {
+        TWP.withButtonLoading(saveGasBtn, 'กำลังทดสอบ...', async function () {
+          var badge = document.getElementById('adminEndpointStatusBadge');
+          var prevUrl = TWP.Api.getApiUrl();
+          try {
+            var nextUrl = document.getElementById('adminGasUrlInput').value.trim();
+            TWP.Api.setApiUrl(nextUrl);
+            var h = await TWP.Api.pingHealth();
+            if (!h.ok) {
+              TWP.Api.setApiUrl(prevUrl);
+              if (badge) { badge.className = 'px-3 py-1 rounded-full text-xs font-bold pill-error'; badge.textContent = 'ทดสอบไม่ผ่าน (คืนค่าเดิม)'; }
+              TWP.toast('เชื่อมต่อลิงก์ใหม่ไม่สำเร็จ ระบบคืนค่าเดิมให้แล้ว', 'error');
+              return;
+            }
+            if (badge) { badge.className = 'px-3 py-1 rounded-full text-xs font-bold pill-sage'; badge.textContent = '🟢 พร้อมทำงาน (' + (h.meta ? h.meta.appVersion : 'OK') + ')'; }
+            TWP.toast('ทดสอบและบันทึกการเชื่อมต่อเซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+          } catch (err) { TWP.toast(err.message || 'รูปแบบลิงก์ไม่ถูกต้อง', 'error'); }
+        });
+      });
+    }
+    var resetGasBtn = document.getElementById('adminResetGasUrlBtn');
+    if (resetGasBtn) {
+      resetGasBtn.addEventListener('click', function () {
+        var defUrl = TWP.Api.resetApiUrl();
+        var inp = document.getElementById('adminGasUrlInput');
+        if (inp) inp.value = defUrl;
+        TWP.toast('รีเซ็ตกลับไปใช้เซิร์ฟเวอร์หลักเรียบร้อยแล้ว', 'success');
       });
     }
   }

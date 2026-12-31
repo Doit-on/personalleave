@@ -147,6 +147,14 @@ check('Zero-Trust FileProxy & Automated NotifyService present in GAS',
   gasAll.includes('handleGetAuthorizedFile') && gasAll.includes('notifyOnLeaveSubmitted') && gasAll.includes('handleSaveQuotaOverride'));
 check('Strict Landing Gate isolation (screen-hidden prevents lg:grid override)',
   indexHtml.includes('id="appShellScreen" class="screen-hidden') && cssAll.includes('.screen-hidden'));
+check('Admin-only GAS config hidden on Landing Gate ([GAS-CONFIG-ADMIN-ONLY])',
+  indexHtml.includes('id="apiConfigDetails" class="hidden') && clientAll.includes('adminSaveGasUrlBtn') && clientAll.includes('setup=admin'));
+check('Frontend CSV/Excel export formula shield & Idle Auto-Logout ([SEC-API-SHIELD])',
+  clientAll.includes('sanitizeExportCell') && clientAll.includes('startIdleWatcher'));
+check('Data-Backed SWOT & Approval SLA KPI present (data-analytics-reporting)',
+  clientAll.includes('buildDataBackedSwot') && clientAll.includes('avgApprovalDays'));
+check('Deployment Location Map present in PROJECT_STATUS.md ([DEPLOY-LOCATION-MAP])',
+  statusMd.includes('Deployment Location Map'));
 
 // 6. Cross-File Startup DOM Contract Check
 const requiredDomIds = [

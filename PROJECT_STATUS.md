@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-TWP` — บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด (`TWP`) & บริษัท พีดูเอ็ด จำกัด (`Pedoed Co.,Ltd.` / `TWPnex`)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v2.1.0 (2026-12-28)`
+- **Current Version:** `v2.2.0 (2026-12-31)`
 - **Target Google Sheet:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `MASTER_SHEET_ID`)* — Restricted (Owner Only) • ✅ Seeded 8 Tabs + 31 Employees + 7 Leave Types + 18 Thai Holidays 2026 + Mon-Fri Settings
 - **Target Google Drive Folder:** `Personel Leave TP` *(stored privately in GAS ScriptProperties `WORKSPACE_FOLDER_ID`)* — Restricted (Owner Only) • ✅ Created 4 Subfolders (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
 
@@ -21,12 +21,17 @@
 
 ---
 
-## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
+## 2. Deployment Location Map & 2-Minute Rollback Playbook (`[DEPLOY-LOCATION-MAP]`, `[ROLLBACK-PLAYBOOK]`)
 
-- **GitHub Repository:** `https://github.com/Doit-on/personalleave` (Branch: `main`, Tag: `v2.1.0`)
-- **GitHub Pages URL:** `https://doit-on.github.io/personalleave/`
-- **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec`
-- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1–v2.1.0` are Frontend-only UI/Security upgrades — zero GAS redeploy required)*
+| Layer | Location / Target (Zero Secrets) | Deploy / Update Method |
+| :--- | :--- | :--- |
+| **Local Workspace** | `OneDrive/Test app/Personel Leave TP` | Edit modular HTML/CSS/JS + run `node verify_standards.js` |
+| **GitHub Repo & Hosting** | `https://github.com/Doit-on/personalleave` (`main`) → GitHub Pages `https://doit-on.github.io/personalleave/` *(Kept on GitHub Pages per owner directive; zero PII/secrets in repo)* | `git add/commit/tag/push origin main --tags` (auto-publishes in 1–2 min) |
+| **GAS Web App Backend** | Standalone Apps Script Web App (`Execute as: Me`, `Anyone` + Server HMAC Token) → `.../AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec` | Paste changed `gas/*.gs` → `Deploy > Manage deployments > Edit > New version` |
+| **Database & Drive Storage** | Google Sheet `Personel Leave TP` (8 Tabs) + Drive Folder `Personel Leave TP` (4 Subfolders) — Restricted Owner-Only; IDs stored strictly in GAS `ScriptProperties` | Zero direct client access; automated nightly 3-2-1 backup to `99_System_Backups` |
+
+- **Stable Production GAS Deployment Version:** `Version 4 (v1.3.0 — 2026-12-26)` *(Verified healthy; `v1.3.1–v2.2.0` are Frontend-only UI/Security/Analytics upgrades — zero GAS redeploy required)*
+- **Current Release Tag:** `v2.2.0` (Branch: `main`)
 - **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
 - **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและหมุน `SESSION_SECRET` บังคับออกจากระบบทุกเครื่องทันที
 
@@ -35,6 +40,12 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v2.2.0 (2026-12-31)`**:
+  - **RD v2.2.10 Full Compliance Upgrade (Frontend + Docs — GitHub Pages retained per owner directive, zero GAS redeploy required):**
+    1. `[GAS-CONFIG-ADMIN-ONLY]`: ซ่อนช่องตั้งค่า GAS URL ออกจากหน้า Login ทั้งหมด (`assets/js/auth.js` แสดงเฉพาะ `?setup=admin` กรณีฉุกเฉิน) และย้ายการจัดการ Endpoint พร้อมปุ่มทดสอบ `pingHealth` เข้าไปไว้ในหน้า *จัดการหลังบ้าน* สำหรับ Admin หลังเข้าสู่ระบบเท่านั้น (`assets/js/admin-schedule.js`)
+    2. `cyber-security-shield` v2.2.10: เพิ่ม `TWP.sanitizeExportCell` / `TWP.sanitizeExportRow` ป้องกัน Formula Injection (`=+-@`) บนการส่งออก Excel/CSV ทุกหน้า (`assets/js/config.js`, `hr-approval-view.js`, `reports-view.js`) และเพิ่ม **Idle Auto-Logout 60 นาที** (`assets/js/auth.js`, `app.js`)
+    3. `data-analytics-reporting`: เพิ่ม **Data-Backed SWOT (S/W/O/T จากตัวเลขจริง)**, **ตารางข้อเสนอแนะปรับปรุง**, และ **KPI ระยะเวลาอนุมัติเฉลี่ย (SLA)** ทั้งบนหน้าจอและในรายงาน A4 (`assets/js/executive-report.js`)
+    4. `[DEPLOY-LOCATION-MAP]`: เพิ่มตาราง Deployment Location Map ใน `PROJECT_STATUS.md` และเพิ่มชุดตรวจอัตโนมัติ RD v2.2.10 ใน `verify_standards.js`
 - **`v2.1.0 (2026-12-28)`**:
   - แยกโมดูลปฏิทินใหม่ **`assets/js/leave-calendar.js`** ตามสกิล `bento-grid-ui` (ลดขนาด `employee-view.js` ลงเหลือ ~445 บรรทัด): ปฏิทินไทล์ Bento โค้งมนไร้กรอบแยกสีชัด (วันนี้สีเข้มประจำบริษัท, ช่วงที่เลือกในฟอร์ม, วันหยุดบริษัท, วันศุกร์หยุดรอบ จ.–พฤ.), แถบสรุปสถิติประจำเดือน, ปุ่ม **[วันนี้]**, สลับมุมมอง *ของฉัน / แผนก / ทั้งบริษัท*, และ **การ์ดสรุปรายวันใต้ปฏิทิน** ที่กดดูรายชื่อคนลาและจิ้มตั้งวันเริ่ม–สิ้นสุดลาลงฟอร์มได้ทันที *(Frontend-only — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v2.0.0 (2026-12-28)`**:

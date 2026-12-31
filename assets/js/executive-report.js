@@ -159,20 +159,139 @@
     });
     var topTypeKey = Object.keys(typeTotals).sort(function (a, b) { return typeTotals[b] - typeTotals[a]; })[0] || '-';
 
+    // Real Approval SLA Turnaround & Pending Aging (Zero-NaN safe)
+    var slaSamples = [];
+    var slaOnTime = 0;
+    var pendingOver2d = 0;
+    var nowMs = Date.now();
+    (opts.allRequests || []).forEach(function (r) {
+      if (compFilter !== 'ALL' && TWP.normalizeCompanyCode(r.company_code) !== compFilter) return;
+      var stUp = String(r.status || '').toUpperCase();
+      var cMs = Date.parse(r.created_at || '');
+      if (stUp === 'APPROVED' && String(r.emp_role || '').toUpperCase() !== 'MD') {
+        var aMs = Date.parse(r.approved_at || '');
+        if (!isNaN(cMs) && !isNaN(aMs) && aMs >= cMs) {
+          var diffDays = (aMs - cMs) / 86400000;
+          slaSamples.push(diffDays);
+          if (diffDays <= 2) slaOnTime++;
+        }
+      } else if ((stUp === 'PENDING' || stUp === 'CANCEL_REQUESTED') && !isNaN(cMs) && (nowMs - cMs) > 2 * 86400000) {
+        pendingOver2d++;
+      }
+    });
+    var avgApprovalDays = slaSamples.length ? Math.round((slaSamples.reduce(function (a, b) { return a + b; }, 0) / slaSamples.length) * 10) / 10 : null;
+    var slaOnTimePct = slaSamples.length ? Math.round((slaOnTime / slaSamples.length) * 100) : null;
+
+    var highList = employeeAnalytics.filter(function (e) { return e.riskLevel === 'HIGH'; });
+    var watchList = employeeAnalytics.filter(function (e) { return e.riskLevel === 'WATCH'; });
+    var perfectList = employeeAnalytics.filter(function (e) { return e.spells === 0; });
+    var totalEmp = employeeAnalytics.length;
+    var grandDays = data.grandDays || 0;
+    var topDeptShare = grandDays > 0 ? Math.round(((topDept.totalDays || 0) / grandDays) * 100) : 0;
+    var totalAdj = employeeAnalytics.reduce(function (s, e) { return s + e.adjacentCount; }, 0);
+    var totalShort = employeeAnalytics.reduce(function (s, e) { return s + e.shortNoticeCount; }, 0);
+
+    var swot = buildDataBackedSwot({
+      totalEmp: totalEmp, perfectCount: perfectList.length, highCount: highList.length, watchCount: watchList.length,
+      avgApprovalDays: avgApprovalDays, slaOnTimePct: slaOnTimePct, pendingOver2d: pendingOver2d,
+      topDept: topDept, topDeptShare: topDeptShare, peakMonth: peakMonth, topTypeKey: topTypeKey,
+      topTypeDays: typeTotals[topTypeKey] || 0, totalAdj: totalAdj, totalShort: totalShort, grandDays: grandDays
+    });
+
     return {
       employeeAnalytics: employeeAnalytics,
-      highList: employeeAnalytics.filter(function (e) { return e.riskLevel === 'HIGH'; }),
-      watchList: employeeAnalytics.filter(function (e) { return e.riskLevel === 'WATCH'; }),
-      perfectList: employeeAnalytics.filter(function (e) { return e.spells === 0; }),
+      highList: highList,
+      watchList: watchList,
+      perfectList: perfectList,
       monthlyTrend: monthlyTrend,
       peakMonth: peakMonth,
       topDept: topDept,
       topLeaveType: { name: topTypeKey, days: typeTotals[topTypeKey] || 0 },
-      totalEmp: employeeAnalytics.length,
+      totalEmp: totalEmp,
       totalRequests: (data.requests || []).length,
-      grandDays: data.grandDays || 0,
-      avgPerEmp: employeeAnalytics.length > 0 ? Math.round((data.grandDays / employeeAnalytics.length) * 100) / 100 : 0
+      grandDays: grandDays,
+      avgPerEmp: totalEmp > 0 ? Math.round((grandDays / totalEmp) * 100) / 100 : 0,
+      avgApprovalDays: avgApprovalDays,
+      slaOnTimePct: slaOnTimePct,
+      pendingOver2d: pendingOver2d,
+      swot: swot
     };
+  }
+
+  function buildDataBackedSwot(m) {
+    var perfectPct = m.totalEmp > 0 ? Math.round((m.perfectCount / m.totalEmp) * 100) : 0;
+    var S = [], W = [], O = [], T = [], actions = [];
+    if (m.perfectCount > 0) S.push('พนักงานไม่ขาดลาเลย ' + m.perfectCount + '/' + m.totalEmp + ' คน (' + perfectPct + '%) สะท้อนวินัยการมาทำงานที่ดี');
+    if (m.avgApprovalDays !== null) {
+      if (m.avgApprovalDays <= 2) S.push('ระยะเวลาอนุมัติเฉลี่ย ' + TWP.fmtNum(m.avgApprovalDays) + ' วัน (ทันเกณฑ์ SLA ≤ 2 วัน ' + m.slaOnTimePct + '%)');
+      else {
+        W.push('ระยะเวลาอนุมัติเฉลี่ย ' + TWP.fmtNum(m.avgApprovalDays) + ' วัน ช้ากว่าเกณฑ์ SLA 2 วัน');
+        actions.push(['อนุมัติเฉลี่ย ' + TWP.fmtNum(m.avgApprovalDays) + ' วัน (เกิน SLA 2 วัน)', 'พนักงานรอผลนานและวางแผนงานยาก', 'เปิดแจ้งเตือนอีเมลและใช้ปุ่ม "รอฉันอนุมัติ" ตรวจคิวทุกเช้า', 'สูง']);
+      }
+    } else { S.push('พร้อมเก็บสถิติความเร็วอนุมัติ (SLA) อัตโนมัติทันทีที่มีรายการอนุมัติครบงวด'); }
+    if (m.pendingOver2d > 0) {
+      W.push('มีใบลาค้างอนุมัติเกิน 48 ชม. จำนวน ' + m.pendingOver2d + ' รายการ');
+      actions.push(['ใบลาค้างเกิน 2 วัน (' + m.pendingOver2d + ' รายการ)', 'ยอดโควตาและตารางงานทีมไม่อัปเดต', 'ติดตามหัวหน้าสายตรงหรือให้ Admin อนุมัติแทนระดับพนักงานกรณีเร่งด่วน', 'ด่วน']);
+    }
+    if (m.topDeptShare >= 40 && m.grandDays > 0) {
+      W.push('การลากระจุกตัวที่ ' + m.topDept.department + ' สูงถึง ' + m.topDeptShare + '% (' + TWP.fmtNum(m.topDept.totalDays) + ' วัน)');
+      actions.push([m.topDept.department + ' มีสัดส่วนวันลา ' + m.topDeptShare + '%', 'เสี่ยงภาระงานกระจุกตัวในแผนกเดียว', 'วางแผน Cross-Training และจัดตารางลาล่วงหน้าผ่านปฏิทินทีม', 'กลาง']);
+    }
+    if (m.totalShort >= 2) W.push('พบการลากะทันหัน/ย้อนหลังรวม ' + m.totalShort + ' ครั้ง ในช่วงเวลานี้');
+    if (m.peakMonth && m.peakMonth.days > 0) O.push('เดือนที่มีวันลาสูงสุดคือ ' + m.peakMonth.label + ' (' + TWP.fmtNum(m.peakMonth.days) + ' วัน) — ใช้กำหนดแผนกำลังคนล่วงหน้าได้');
+    O.push('นำรูปแบบการวางแผนงานของกลุ่มที่ไม่ขาดลา (' + m.perfectCount + ' คน) มาปรับใช้กับแผนกอื่น');
+    if (m.highCount > 0) {
+      T.push('พบพนักงานกลุ่มเสี่ยงสูง (ควรเรียกพูดคุย) ' + m.highCount + ' คน และกลุ่มติดตาม ' + m.watchCount + ' คน');
+      actions.push(['กลุ่มเสี่ยงสูง ' + m.highCount + ' คน / ติดตาม ' + m.watchCount + ' คน', 'เสี่ยงกระทบความต่อเนื่องงานหรือปัญหาสุขภาพ', 'จัดสนทนา 1-on-1 โดยหัวหน้าสายตรงและ HR เพื่อหาสาเหตุและช่วยแก้ปัญหา', 'ด่วน']);
+    }
+    if (m.totalAdj >= 2) {
+      T.push('พบการลาติดวันหยุดต่อเนื่องรวม ' + m.totalAdj + ' ครั้ง อาจกระทบการส่งมอบงานช่วงหัว-ท้ายสัปดาห์');
+      actions.push(['ลาติดวันหยุดสะสม ' + m.totalAdj + ' ครั้ง', 'ลดกำลังคนช่วงก่อน/หลังวันหยุดยาว', 'กำหนดโควตาการลาทับซ้อนต่อแผนกในปฏิทินทีมล่วงหน้า', 'กลาง']);
+    }
+    if (!W.length) W.push('ยังไม่พบคอขวดภายในหรือใบลาค้างเกินกำหนดในช่วงเวลานี้');
+    if (!T.length) T.push('ยังไม่พบสัญญาณความเสี่ยงผิดปกติในช่วงเวลานี้ (ระดับความเสี่ยงต่ำ)');
+    if (!actions.length) actions.push(['ภาพรวมอยู่ในเกณฑ์ปกติ (' + TWP.fmtNum(m.grandDays) + ' วัน)', 'การปฏิบัติงานราบรื่น', 'รักษาจังหวะอนุมัติ ≤ 2 วัน และทบทวนรายงานประจำเดือนต่อเนื่อง', 'ติดตาม']);
+    return { S: S, W: W, O: O, T: T, actions: actions };
+  }
+
+  function renderSwotSectionHtml(swot, isPrint) {
+    if (!swot) return '';
+    var listHtml = function (arr) { return '<ul class="list-disc pl-4 m-0 space-y-0.5 text-xs">' + arr.map(function (x) { return '<li>' + TWP.escHtml(x) + '</li>'; }).join('') + '</ul>'; };
+    var actRows = swot.actions.map(function (a) {
+      return '<tr><td><strong>' + TWP.escHtml(a[0]) + '</strong></td><td>' + TWP.escHtml(a[1]) + '</td><td>' + TWP.escHtml(a[2]) + '</td><td style="text-align:center;"><strong>' + TWP.escHtml(a[3]) + '</strong></td></tr>';
+    }).join('');
+    if (isPrint) {
+      return (
+        '<div style="font-weight:700;margin:8pt 0 3pt 0;">วิเคราะห์ SWOT จากข้อมูลจริงและแผนปรับปรุง (Data-Backed SWOT &amp; Action Plan)</div>' +
+        '<table class="a4-table">' +
+          '<tr><th style="width:50%;">จุดแข็ง (Strengths)</th><th style="width:50%;">จุดอ่อน / คอขวด (Weaknesses)</th></tr>' +
+          '<tr><td>' + listHtml(swot.S) + '</td><td>' + listHtml(swot.W) + '</td></tr>' +
+          '<tr><th>โอกาสต่อยอด (Opportunities)</th><th>จุดเสี่ยงที่ต้องป้องกัน (Threats)</th></tr>' +
+          '<tr><td>' + listHtml(swot.O) + '</td><td>' + listHtml(swot.T) + '</td></tr>' +
+        '</table>' +
+        '<table class="a4-table"><thead><tr><th>ประเด็นและหลักฐานตัวเลข</th><th>ผลกระทบ</th><th>ข้อเสนอแนะปรับปรุง</th><th style="width:12%;text-align:center;">ความเร่งด่วน</th></tr></thead><tbody>' + actRows + '</tbody></table>'
+      );
+    }
+    var card = function (title, badgeCls, arr) {
+      return '<div class="p-4 rounded-2xl bg-[var(--sidebar)] space-y-1.5"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ' + badgeCls + '">' + title + '</span>' + listHtml(arr) + '</div>';
+    };
+    return (
+      '<div class="twp-card p-5 space-y-4">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-bold m-0">วิเคราะห์ SWOT จากข้อมูลจริง &amp; แผนปรับปรุงการทำงาน</h3><span class="text-[11px] text-[var(--muted)]">คำนวณอัตโนมัติจากตัวเลขจริง (RD v2.2.10)</span></div>' +
+        '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+          card('S — จุดแข็ง (Strengths)', 'pill-sage', swot.S) +
+          card('W — จุดอ่อน / คอขวด (Weaknesses)', 'pill-butter', swot.W) +
+          card('O — โอกาสต่อยอด (Opportunities)', 'pill-brand', swot.O) +
+          card('T — จุดเสี่ยงที่ต้องป้องกัน (Threats)', 'pill-error', swot.T) +
+        '</div>' +
+        '<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs">' +
+          '<thead><tr class="border-b border-[var(--outline)] text-[var(--muted)]"><th class="py-2 pr-2">ประเด็นและหลักฐานตัวเลข</th><th class="py-2 px-2">ผลกระทบ</th><th class="py-2 px-2">ข้อเสนอแนะปรับปรุงระบบ/การทำงาน</th><th class="py-2 pl-2 text-center">ความเร่งด่วน</th></tr></thead>' +
+          '<tbody>' + swot.actions.map(function (a) {
+            var pCls = a[3] === 'ด่วน' || a[3] === 'สูง' ? 'pill-error' : (a[3] === 'กลาง' ? 'pill-butter' : 'pill-sage');
+            return '<tr class="border-b border-[var(--outline-soft)]"><td class="py-2.5 pr-2 font-semibold">' + TWP.escHtml(a[0]) + '</td><td class="py-2.5 px-2 text-[var(--muted)]">' + TWP.escHtml(a[1]) + '</td><td class="py-2.5 px-2">' + TWP.escHtml(a[2]) + '</td><td class="py-2.5 pl-2 text-center"><span class="px-2 py-0.5 rounded-full font-bold ' + pCls + '">' + TWP.escHtml(a[3]) + '</span></td></tr>';
+          }).join('') + '</tbody></table></div>' +
+      '</div>'
+    );
   }
 
   function riskBadgeHtml(level, isPrint) {
@@ -220,13 +339,15 @@
     var perfectNames = analysis.perfectList.slice(0, 6).map(function (e) { return e.full_name; }).join(', ');
     var perfectExtra = analysis.perfectList.length > 6 ? ' และอีก ' + (analysis.perfectList.length - 6) + ' คน' : '';
 
+    var slaLabel = analysis.avgApprovalDays !== null ? (TWP.fmtNum(analysis.avgApprovalDays) + ' วัน') : '—';
     return (
       '<div class="space-y-4">' +
-        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+        '<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">' +
           execKpi('ควรเรียกพูดคุยด่วน', TWP.fmtNum(analysis.highList.length, 0) + ' คน', 'pill-error', 'record_voice_over') +
           execKpi('ควรติดตามใกล้ชิด', TWP.fmtNum(analysis.watchList.length, 0) + ' คน', 'pill-butter', 'visibility') +
           execKpi('ไม่ขาดลาเลย', TWP.fmtNum(analysis.perfectList.length, 0) + ' คน', 'pill-sage', 'workspace_premium') +
           execKpi('เฉลี่ยวันลา / คน', TWP.fmtNum(analysis.avgPerEmp) + ' วัน', 'pill-brand', 'analytics') +
+          execKpi('อนุมัติเฉลี่ย (SLA)', slaLabel, analysis.avgApprovalDays !== null && analysis.avgApprovalDays > 2 ? 'pill-error' : 'pill-sage', 'speed') +
         '</div>' +
 
         '<div class="twp-card p-5 space-y-2 border-l-4" style="border-left-color:var(--primary)">' +
@@ -243,6 +364,8 @@
           '<h3 class="text-base font-bold m-0 mb-3">แนวโน้มวันลาสะสมรายเดือนตลอดปี (เปรียบเทียบ 12 เดือน)</h3>' +
           '<div class="h-60"><canvas id="execMonthlyTrendChart"></canvas></div>' +
         '</div>' +
+
+        renderSwotSectionHtml(analysis.swot, false) +
 
         '<div class="twp-card p-5 overflow-x-auto space-y-2">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
@@ -307,6 +430,7 @@
       '</table>' +
       '<div style="font-weight:700;margin:6pt 0 3pt 0;">แนวโน้มวันลาสะสมรายเดือนตลอดปี (หน่วย: วัน)</div>' +
       '<table class="a4-table"><thead><tr>' + trendHeads + '</tr></thead><tbody><tr>' + trendCells + '</tr></tbody></table>' +
+      renderSwotSectionHtml(analysis.swot, true) +
       '<div style="font-weight:700;margin:8pt 0 3pt 0;">ตารางวิเคราะห์พฤติกรรมการลาและคัดกรองพนักงาน</div>' +
       renderBehaviorTableHtml(analysis.employeeAnalytics, true)
     );

@@ -9,14 +9,50 @@
 
   var TWP = global.TWP || {};
   var loginMode = 'STAFF'; // STAFF | ADMIN
-  var healthFailed = false;
+  var idleTimerId = null;
+  var lastActivityMs = Date.now();
+  var IDLE_LIMIT_MS = 60 * 60 * 1000; // 60 minutes inactivity auto-logout
 
+  /**
+   * Enforces [GAS-CONFIG-ADMIN-ONLY]: never expose GAS URL input on Login Gate
+   * unless explicitly invoked via ?setup=admin or endpoint is unconfigured.
+   */
   function syncApiConfigVisibility() {
     var connBox = document.getElementById('apiConfigDetails');
     if (!connBox) return;
-    var shouldShow = loginMode === 'ADMIN' || healthFailed;
+    var isSetupParam = /[?&]setup=admin(&|$)/i.test(window.location.search || '');
+    var shouldShow = isSetupParam || !TWP.Api.getApiUrl();
     connBox.classList.toggle('hidden', !shouldShow);
     if (!shouldShow) connBox.open = false;
+  }
+
+  function touchActivity() { lastActivityMs = Date.now(); }
+
+  function startIdleWatcher() {
+    stopIdleWatcher();
+    lastActivityMs = Date.now();
+    ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(function (ev) {
+      window.addEventListener(ev, touchActivity, { passive: true });
+    });
+    idleTimerId = setInterval(function () {
+      if (!TWP.Api.getToken()) { stopIdleWatcher(); return; }
+      if (Date.now() - lastActivityMs >= IDLE_LIMIT_MS) {
+        stopIdleWatcher();
+        if (TWP.Api.hasPendingOrDirty()) {
+          TWP.Api.openSyncReminderPopup('logout', executeLogout);
+        } else {
+          executeLogout();
+          showLoginError('ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานครบ 60 นาที (ความปลอดภัยเครื่องร่วม)');
+        }
+      }
+    }, 60000);
+  }
+
+  function stopIdleWatcher() {
+    if (idleTimerId) { clearInterval(idleTimerId); idleTimerId = null; }
+    ['click', 'keydown', 'touchstart', 'pointerdown'].forEach(function (ev) {
+      window.removeEventListener(ev, touchActivity);
+    });
   }
 
   function setLoginMode(mode) {
@@ -120,7 +156,6 @@
 
     var res = await TWP.Api.pingHealth();
     if (res.ok && res.data && res.data.status === 'healthy') {
-      healthFailed = false;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-sage';
       pill.textContent = '🟢 พร้อมทำงาน (' + (res.meta ? res.meta.appVersion : TWP.CONFIG.APP_VERSION) + ')';
       if (onlinePill && onlineText && res.data.onlineCount !== undefined) {
@@ -129,17 +164,13 @@
       }
       syncApiConfigVisibility();
     } else if (res.code === 'ERR_NO_API_URL') {
-      healthFailed = true;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-peach';
-      pill.textContent = 'กรุณาวางลิงก์ GAS Web App URL ด้านล่างก่อนเข้าสู่ระบบ';
+      pill.textContent = 'ระบบยังไม่ได้ตั้งค่าการเชื่อมต่อ (ติดต่อผู้ดูแลระบบ)';
       syncApiConfigVisibility();
-      if (connBox) connBox.open = true;
     } else {
-      healthFailed = true;
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-error';
-      pill.textContent = '🔴 ' + (res.code || 'ERR_OFFLINE') + ' — ' + (res.message || 'เชื่อมต่อไม่ได้');
+      pill.textContent = '🔴 ' + (res.code || 'ERR_OFFLINE') + ' — ' + (res.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
       syncApiConfigVisibility();
-      if (connBox) connBox.open = true;
     }
   }
 
@@ -219,6 +250,7 @@
   }
 
   async function executeLogout() {
+    stopIdleWatcher();
     try {
       if (TWP.Api.getToken() && TWP.Api.getApiUrl()) {
         await TWP.Api.callGas('logout', {}, { timeoutMs: 8000 });
@@ -409,7 +441,9 @@
     requestLogout: requestLogout,
     handleSessionExpired: handleSessionExpired,
     openProfileSignatureModal: openProfileSignatureModal,
-    openChangePasswordModal: openChangePasswordModal
+    openChangePasswordModal: openChangePasswordModal,
+    startIdleWatcher: startIdleWatcher,
+    stopIdleWatcher: stopIdleWatcher
   };
 
   global.TWP = TWP;

@@ -418,7 +418,7 @@
   function exportExcelXlsx(list) {
     if (typeof XLSX === 'undefined') { TWP.toast('ไม่พบไลบรารี SheetJS', 'error'); return; }
     var rows = list.map(function (r) {
-      return {
+      return TWP.sanitizeExportRow({
         'เลขที่ใบลา': r.request_id,
         'บริษัทสังกัด': TWP.getCompanyMeta(r.company_code).nameTh,
         'รหัสพนักงาน': String(r.emp_id),
@@ -433,7 +433,7 @@
         'สถานะ': (TWP.CONFIG.STATUS_META[r.status] || { label: r.status }).label,
         'ผู้อนุมัติ': r.approver_name || '',
         'เหตุผลการลา': r.reason || ''
-      };
+      });
     });
     var ws = XLSX.utils.json_to_sheet(rows);
     var wb = XLSX.utils.book_new();
@@ -444,7 +444,7 @@
 
   function exportThaiCsvBom(list) {
     var headers = ['เลขที่ใบลา', 'บริษัทสังกัด', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'ประเภทการลา', 'รูปแบบ', 'วันที่เริ่ม', 'วันที่สิ้นสุด', 'ชั่วโมง', 'วันสุทธิ', 'สถานะ', 'ผู้อนุมัติ', 'เหตุผล'];
-    var escCsv = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+    var escCsv = function (v) { return '"' + String(TWP.sanitizeExportCell(v === null || v === undefined ? '' : v)).replace(/"/g, '""') + '"'; };
     var lines = [headers.map(escCsv).join(',')];
     list.forEach(function (r) {
       lines.push([

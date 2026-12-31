@@ -44,6 +44,7 @@
 
   function showLandingGate() {
     stopHeartbeat();
+    if (TWP.Auth && TWP.Auth.stopIdleWatcher) TWP.Auth.stopIdleWatcher();
     document.getElementById('appShellScreen').classList.add('screen-hidden');
     document.getElementById('landingGateScreen').classList.remove('screen-hidden');
     var urlInput = document.getElementById('gasApiUrlInput');
@@ -79,6 +80,7 @@
     TWP.Api.renderSyncPill();
     await refreshData(false);
     startHeartbeat();
+    if (TWP.Auth && TWP.Auth.startIdleWatcher) TWP.Auth.startIdleWatcher();
     if (TWP.Api.getOfflineQueue().length > 0) {
       TWP.Api.openSyncReminderPopup('startup');
     }

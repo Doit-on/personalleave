@@ -15,7 +15,7 @@
       nameTh: 'บริษัท สำนักพิมพ์ไทยวัฒนาพานิช จำกัด',
       shortTh: 'สำนักพิมพ์ไทยวัฒนาพานิช',
       nameEn: 'Thai Watana Panich Press Co., Ltd.',
-      logoUrl: 'assets/img/twp-logo.png?v=2.1.0',
+      logoUrl: 'assets/img/twp-logo.png?v=2.2.0',
       themeColor: '#3A36B6',
       chartPrimary: '#3A36B6',
       chartSecondary: '#6662E3'
@@ -25,7 +25,7 @@
       nameTh: 'บริษัท พีดูเอ็ด จำกัด',
       shortTh: 'พีดูเอ็ด (TWPnex)',
       nameEn: 'Pedoed Co.,Ltd.',
-      logoUrl: 'assets/img/twpnex-logo.png?v=2.1.0',
+      logoUrl: 'assets/img/twpnex-logo.png?v=2.2.0',
       themeColor: '#1D1C19',
       chartPrimary: '#1D1C19',
       chartSecondary: '#E5B800'
@@ -38,8 +38,8 @@
     ENTITY_ID: 'ENT-TWP',
     DEFAULT_COMPANY: 'TWP',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbzOIog1XN6OBmnfhW4cGGtYsIMMfoR1RzHwZj1ltEvOwVudsMFIpn7J4Ee5DZUJp5Ls/exec',
-    APP_VERSION: 'v2.1.0',
-    APP_UPDATED: '2026-12-28',
+    APP_VERSION: 'v2.2.0',
+    APP_UPDATED: '2026-12-31',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
       API_URL: 'twp_leave_gas_url',
@@ -199,6 +199,21 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  };
+
+  /**
+   * Neutralizes Excel/CSV formula injection (=, +, -, @, tab) on exported strings ([SEC-API-SHIELD]).
+   */
+  TWP.sanitizeExportCell = function (val) {
+    if (typeof val !== 'string') return val;
+    var clean = val.replace(/\r/g, '');
+    return /^[=+\-@\t]/.test(clean) ? ("'" + clean) : clean;
+  };
+
+  TWP.sanitizeExportRow = function (row) {
+    var out = {};
+    Object.keys(row || {}).forEach(function (k) { out[k] = TWP.sanitizeExportCell(row[k]); });
+    return out;
   };
 
   TWP.isRemoteNewer = function (remoteVer, localVer) {
