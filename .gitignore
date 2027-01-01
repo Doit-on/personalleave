@@ -6,3 +6,7 @@ desktop.ini
 .env.local
 node_modules/
 tmp/
+REF/
+*.xlsx
+*.xls
+*.csv
